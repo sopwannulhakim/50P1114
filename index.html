@@ -973,65 +973,6 @@
     </div>
   </div>
 
-  <!-- MODAL: SINKRONISASI MANUAL GOOGLE SHEETS CLOUD -->
-  <div id="cloudSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-5 py-3.5 bg-emerald-950 text-white flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-bold flex items-center gap-2">
-            <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
-            <span>Sinkronisasi Manual Antar Perangkat (Google Sheet)</span>
-          </h3>
-          <p class="text-[11px] text-emerald-200 mt-0.5">Tempel link Google Sheet / Apps Script secara manual untuk sinkronisasi antar laptop/PC</p>
-        </div>
-        <button onclick="closeCloudSyncModal()" class="text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-5 space-y-4 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block font-bold text-slate-700 mb-1">Link Google Sheet / Web App Apps Script *</label>
-            <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec atau link Google Sheet" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Tahun Sheet Aktif</label>
-            <select id="cfgGasYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
-              <option value="2026">Data_UJK_2026</option>
-              <option value="2027">Data_UJK_2027</option>
-              <option value="2028">Data_UJK_2028</option>
-              <option value="2025">Data_UJK_2025</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Akun Admin</label>
-            <input id="cfgGasEmail" type="email" readonly value="lsp.pdrki@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-700" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Kunci / Password Sinkronisasi</label>
-            <input id="cfgGasPassword" type="password" placeholder="Password admin..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11px] text-slate-600">
-          <div><strong>Status Link:</strong> <span id="modalCloudStatusText" class="font-bold text-slate-800">Belum diisi (Isi manual untuk sinkron antar perangkat)</span></div>
-          <div><strong>Sinkronisasi Terakhir:</strong> <span id="modalLastSyncText">-</span></div>
-          <div class="text-slate-400">Gunakan <strong>Kirim ke Sheet (Push)</strong> di perangkat pertama, lalu tempel link yang sama &amp; klik <strong>Tarik Data (Pull)</strong> di perangkat kedua.</div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="saveCloudConfigOnly()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
-              Simpan Link
-            </button>
-            <button type="button" onclick="disconnectGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold inline-flex items-center gap-1.5">
-              <i data-lucide="unplug" class="w-3.5 h-3.5"></i>
-              <span>Putuskan Koneksi</span>
-            </button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="pullFromGoogleSheets(true)" id="btnPullCloud" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center gap-1.5">
   <!-- MODAL: SINKRONISASI ANTAR PERANGKAT (GOOGLE SHEETS) -->
   <div id="cloudSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
@@ -2687,15 +2628,15 @@
                 </td>
                 <td class="px-3.5 py-2.5 space-y-1">
                   ${item.history.map((h, i) => `
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-700">#${i + 1}</span>
-                      <span class="font-bold text-fuchsia-700">${escapeHtml(h.nama_skema)}</span>
-                      <span class="text-slate-400">&bull;</span>
-                      <span>${escapeHtml(h.tuk)}</span>
-                      <span class="text-slate-400">(${escapeHtml(h.tgl_uji || '-')})</span>
-                      <span class="px-1.5 py-0.5 rounded font-bold ${(h.hasil || 'K') === 'K' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${escapeHtml(h.hasil || 'K')}</span>
-                    </div>`).join('')}
-                </td>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-700">#${i + 1}</span>
+                    <span class="font-bold text-fuchsia-700">${escapeHtml(h.nama_skema)}</span>
+                    <span class="text-slate-400">&bull;</span>
+                    <span>${escapeHtml(h.tuk)}</span>
+                    <span class="text-slate-400">(${escapeHtml(formatDisplayDate(h.tgl_uji))})</span>
+                    <span class="px-1.5 py-0.5 rounded font-bold ${(h.hasil || 'K') === 'K' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${escapeHtml(h.hasil || 'K')}</span>
+                  </div>`).join('')}
+              </td>
                 <td class="px-3.5 py-2.5 text-center font-extrabold text-fuchsia-700">${item.history.length}x</td>
               </tr>`).join('')}
           </tbody>
@@ -3178,14 +3119,14 @@
       const ws = XLSX.utils.json_to_sheet(filteredRecords.map((r, i) => ({
         NO: i + 1,
         NIK: r.nik,
-        NAMA_ASESI: r.nama,
-        SKEMA: r.nama_skema,
-        NO_BLANGKO: r.nomor_blangko,
-        NO_SERTIFIKAT: r.nomor_sertifikat,
+        NAMA: formatAsesiTitleCase(r.nama),
+        NAMA_SKEMA: r.nama_skema,
+        NOMOR_BLANGKO: r.nomor_blangko,
+        NOMOR_SERTIFIKAT: r.nomor_sertifikat,
         NAMA_ASESOR: r.nama_asesor,
         TUK: r.tuk,
-        TGL_UJI: r.tgl_uji,
-        TGL_SK: r.tgl_sk,
+        TGL_UJI: formatDisplayDate(r.tgl_uji),
+        TGL_SK: r.tgl_sk ? formatDisplayDate(r.tgl_sk) : '',
         HASIL: r.hasil
       })));
       const wb = XLSX.utils.book_new();
@@ -3208,11 +3149,11 @@
         if (distinct.size > 1) {
           list.forEach((item) => rows.push({
             NIK: item.nik,
-            NAMA_ASESI: item.nama,
+            NAMA_ASESI: formatAsesiTitleCase(item.nama),
             SKEMA: item.nama_skema,
             TUK: item.tuk,
             ASESOR: item.nama_asesor,
-            TGL_UJI: item.tgl_uji,
+            TGL_UJI: formatDisplayDate(item.tgl_uji),
             HASIL: item.hasil
           }));
         }
@@ -3227,12 +3168,12 @@
       if (typeof XLSX === 'undefined') return;
       const ws = XLSX.utils.json_to_sheet(filteredRecords.map((r, i) => ({
         NO: i + 1,
-        BULAN: formatMonthId((r.tgl_uji || '').slice(0, 7)),
+        BULAN: formatMonthId(normalizeExcelDate(r.tgl_uji).slice(0, 7)),
         ASESOR: r.nama_asesor,
         TUK: r.tuk,
         SKEMA: r.nama_skema,
         NIK: r.nik,
-        NAMA_ASESI: r.nama,
+        NAMA_ASESI: formatAsesiTitleCase(r.nama),
         HASIL: r.hasil
       })));
       const wb = XLSX.utils.book_new();
@@ -3249,7 +3190,7 @@
       doc.autoTable({
         startY: 22,
         head: [['No', 'Nama Asesor', 'TUK', 'Skema', 'Nama Asesi', 'Tgl Uji', 'Hasil']],
-        body: filteredRecords.map((r, i) => [i + 1, r.nama_asesor, r.tuk, r.nama_skema, r.nama, r.tgl_uji, r.hasil]),
+        body: filteredRecords.map((r, i) => [i + 1, r.nama_asesor, r.tuk, r.nama_skema, formatAsesiTitleCase(r.nama), formatDisplayDate(r.tgl_uji), r.hasil]),
         styles: { fontSize: 8 }
       });
       doc.save(`Rekap_Asesor_LSP_PDRKI_${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -3553,6 +3494,23 @@
 
     document.addEventListener('fullscreenchange', updateFullscreenButtonState);
     document.addEventListener('webkitfullscreenchange', updateFullscreenButtonState);
+
+    // Tutup menu dropdown filter/drive otomatis saat mengklik di luar area dropdown
+    document.addEventListener('click', (e) => {
+      const wrappers = [
+        { wrap: 'dropdownTukWrapper', menu: 'menuMultiTuk' },
+        { wrap: 'dropdownSkemaWrapper', menu: 'menuMultiSkema' },
+        { wrap: 'dropdownAsesorWrapper', menu: 'menuMultiAsesor' },
+        { wrap: 'drvKeteranganWrapper', menu: 'drvKetDropdownMenu' }
+      ];
+      wrappers.forEach(({ wrap, menu }) => {
+        const wEl = document.getElementById(wrap);
+        const mEl = document.getElementById(menu);
+        if (wEl && mEl && !wEl.contains(e.target)) {
+          mEl.classList.add('hidden');
+        }
+      });
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       initDesktopPwaCapabilities();
