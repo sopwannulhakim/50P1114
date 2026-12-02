@@ -1,0 +1,3583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#181b28" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SIP-LSP PDRKI" />
+  <title>SIP-LSP PD Ratu Kompetensi Indonesia — Admin Panel &amp; Rekap UJK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-[#f4f6fa] text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ADMIN LOGIN OVERLAY -->
+  <div id="adminLoginOverlay" class="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-5 bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 text-white">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 mb-3">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div class="text-lg font-extrabold tracking-tight">SIP-LSP PD RKI</div>
+        <div class="text-xs text-indigo-200 mt-0.5">Sistem Informasi &amp; Rekapitulasi Uji Kompetensi</div>
+      </div>
+
+      <form id="adminLoginForm" onsubmit="return handleAdminLogin(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label for="loginAdminEmail" class="block text-[11px] font-bold uppercase text-slate-600 mb-1.5">Email Admin</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </span>
+            <input id="loginAdminEmail" type="email" required value="lsp.pdrki@gmail.com" placeholder="lsp.pdrki@gmail.com" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-semibold text-slate-800 transition" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="loginAdminPassword" class="block text-[11px] font-bold uppercase text-slate-600 mb-1.5">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </span>
+              <input id="loginAdminPassword" type="password" required placeholder="Masukkan password..." onkeydown="if(event.key==='Enter'){event.preventDefault();handleAdminLogin();}" class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-semibold text-slate-800 transition" />
+              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700" title="Lihat / Sembunyikan Password">
+                <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="loginDataYear" class="block text-[11px] font-bold uppercase text-slate-600 mb-1.5">Tahun</label>
+            <select id="loginDataYear" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none font-bold text-slate-800">
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+              <option value="2025">2025</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="loginErrorText"></span>
+        </div>
+
+        <button type="button" onclick="handleAdminLogin()" id="btnLoginSubmit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20 transition cursor-pointer">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk ke Dashboard</span>
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+          LSP Pekerja Domestik Ratu Kompetensi Indonesia
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"></div>
+
+  <div class="min-h-screen flex">
+    <!-- LEFT DARK SIDEBAR (Sesuai Referensi Admin Panel LSP) -->
+    <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-[#181b28] text-slate-300 flex flex-col justify-between shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-4 space-y-6 overflow-y-auto custom-scrollbar">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-extrabold text-white leading-tight">SIP-LSP PDRKI</div>
+              <div class="text-[11px] text-slate-400">Admin Panel Sertifikasi</div>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Menu Utama -->
+        <div class="space-y-1">
+          <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Menu Utama</div>
+          <button type="button" onclick="navigateSection('dashboard')" id="navDashboard" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard &amp; Rekap</span>
+          </button>
+          <button type="button" onclick="navigateSection('rekap-asesor')" id="navRekapAsesor" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-400"></i>
+            <span>Rekap Bulan &amp; Asesor</span>
+          </button>
+          <button type="button" onclick="navigateSection('tabel-ujk')" id="navTabelUjk" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="table-2" class="w-4 h-4 text-emerald-400"></i>
+            <span>Tabel Rekap UJK (TUK)</span>
+          </button>
+          <button type="button" onclick="navigateSection('data-asesi')" id="navDataAsesi" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="id-card" class="w-4 h-4 text-sky-400"></i>
+            <span>Data Asesi</span>
+          </button>
+          <button type="button" onclick="navigateSection('ganti-skema')" id="navGantiSkema" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="repeat" class="w-4 h-4 text-fuchsia-400"></i>
+              <span>UJK Ganti Skema</span>
+            </span>
+            <span id="sidebarGantiSkemaCount" class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-fuchsia-300">0</span>
+          </button>
+          <button type="button" onclick="navigateSection('master-data')" id="navMasterData" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="database" class="w-4 h-4 text-violet-400"></i>
+            <span>Master TUK &amp; Asesor</span>
+          </button>
+          <button type="button" onclick="navigateSection('arsip-drive')" id="navArsipDrive" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="folder-git-2" class="w-4 h-4 text-teal-400"></i>
+              <span>Arsip Drive Bulanan</span>
+            </span>
+            <span id="sidebarDriveCount" class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-teal-300">0</span>
+          </button>
+          <button type="button" onclick="openSkHistoryModal()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+              <span>Log Riwayat SK</span>
+            </span>
+            <span id="sidebarSkCount" class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-amber-300">0</span>
+          </button>
+        </div>
+
+        <!-- Laporan & Ekspor -->
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Laporan &amp; Ekspor</div>
+          <button type="button" onclick="openSkModal('')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="file-signature" class="w-4 h-4 text-indigo-400"></i>
+            <span>Cetak SK Pleno &amp; Hasil</span>
+          </button>
+          <button type="button" onclick="downloadExcelTemplate()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="file-down" class="w-4 h-4 text-sky-400"></i>
+            <span>Template Import Excel</span>
+          </button>
+          <button type="button" onclick="downloadAsesorExcelTemplate()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="user-plus" class="w-4 h-4 text-violet-400"></i>
+            <span>Template Data Asesor</span>
+          </button>
+          <button type="button" onclick="exportFilteredExcel()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+            <span>Export Excel (.xlsx)</span>
+          </button>
+          <button type="button" onclick="exportRekapPdf()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition">
+            <i data-lucide="printer" class="w-4 h-4 text-rose-400"></i>
+            <span>Export Laporan PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Status -->
+      <div class="p-4 border-t border-white/10 text-[11px] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div id="cloudStatusBadge" class="flex items-center gap-2 text-emerald-400 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Mode Lokal Siap</span>
+          </div>
+          <span id="sidebarActiveYearBadge" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold text-indigo-300">2026</span>
+        </div>
+        <div class="text-slate-400 truncate">lsp.pdrki@gmail.com</div>
+        <button type="button" onclick="handleAdminLogout()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-[11px] inline-flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar / Kunci Sesi</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top White Header Bar -->
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <div>
+            <h1 id="headerPageTitle" class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Rekapitulasi Pelaksanaan UJK &amp; Kinerja Asesor</h1>
+            <p class="text-[11px] text-slate-500">Admin LSP &rsaquo; <span id="headerBreadcrumbCurrent" class="text-indigo-600 font-semibold">Dashboard &amp; Rekap</span></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="installDesktopApp()" id="btnInstallDesktopApp" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Install sebagai aplikasi desktop mandiri (tanpa address bar browser)">
+            <i data-lucide="monitor-down" class="w-3.5 h-3.5"></i>
+            <span>Install Desktop</span>
+          </button>
+          <button type="button" onclick="toggleAppFullscreen()" id="btnToggleFullscreen" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Masuk / Keluar Mode Layar Penuh (Fullscreen)">
+            <i id="iconFullscreen" data-lucide="maximize" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline" id="labelFullscreen">Fullscreen</span>
+          </button>
+          <button type="button" onclick="openCloudSyncModal()" id="btnCloudSyncTop" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Pengaturan & Sinkronisasi Google Sheets (24.000+ baris)">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+            <span id="btnCloudSyncLabel">Sinkron Google Sheet</span>
+          </button>
+          <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Unduh format template Excel untuk diisi sebelum diimpor">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>Template Excel</span>
+          </button>
+          <label class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Import Excel (.xlsx)</span>
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportExcel(event)" />
+          </label>
+          <button onclick="openSkModal('')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition">
+            <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+            <span>Cetak SK Pleno (Word / PDF)</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-4 sm:p-6 space-y-5 max-w-[1440px] w-full mx-auto">
+        <!-- 4 KPI CARDS (Gaya Referensi Bersih & Minimalis) -->
+        <section id="sectionDashboard" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Total Jadwal TUK</div>
+              <div id="kpiTotalJadwal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Sesuai filter periode</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <i data-lucide="building-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Total Asesi Diuji</div>
+              <div id="kpiTotalAsesi" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+              <div id="kpiAsesorAktif" class="text-[11px] text-slate-500 mt-0.5">0 Asesor bertugas</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Kompeten (K)</div>
+              <div id="kpiKompeten" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+              <div id="kpiPersenK" class="text-[11px] text-slate-500 mt-0.5">0% kelulusan</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Blangko Belum Diisi</div>
+              <div id="kpiBlangkoKosong" class="text-2xl font-extrabold text-amber-500 mt-1">0</div>
+              <div id="kpiBelumKompetenInfo" class="text-[11px] text-slate-500 mt-0.5">0 Belum Kompeten (BK)</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+              <i data-lucide="hourglass" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- Peringatan Duplikasi Data -->
+        <div id="duplicateAlertBanner" class="hidden rounded-2xl bg-rose-50 border border-rose-300 px-4 py-3 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+            <span id="duplicateAlertText" class="font-semibold">Ditemukan potensi duplikasi data.</span>
+          </div>
+          <button type="button" onclick="toggleDuplicateOnlyFilter()" id="btnFilterDuplicate" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] transition">
+            Tampilkan Hanya Data Duplikat
+          </button>
+        </div>
+
+        <!-- 2-COLUMN WORKSPACE (Kiri: Form Input Cepat | Kanan: Rekap Bulan & Asesor + Tabel Rekap UJK) -->
+        <div id="workspaceGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <!-- KOLOM KIRI (4/12): FORM CATAT JADWAL & ASESI (Gaya Referensi "Catat Permohonan") -->
+          <section id="sectionFormInput" class="xl:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Catat Jadwal &amp; Asesi UJK</h2>
+                  <p class="text-[11px] text-slate-500">Input manual atau tempel langsung dari Excel</p>
+                </div>
+              </div>
+              <button type="button" onclick="fillDemoBatchSample()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0 transition">
+                Contoh Isi
+              </button>
+            </div>
+
+            <form onsubmit="handleSaveBatchAsesi(event)" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tanggal Uji *</label>
+                  <input id="inpTglUji" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500">Nama TUK Baku *</label>
+                    <button type="button" onclick="navigateSection('master-data')" class="text-[10px] font-bold text-indigo-600 hover:underline">+ Master TUK</button>
+                  </div>
+                  <select id="inpTuk" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 outline-none font-semibold text-slate-800">
+                    <option value="">-- Pilih TUK Resmi --</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500">Nama Asesor Baku *</label>
+                    <button type="button" onclick="navigateSection('master-data')" class="text-[10px] font-bold text-indigo-600 hover:underline">+ Master Asesor</button>
+                  </div>
+                  <select id="inpAsesor" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 outline-none font-semibold text-slate-800">
+                    <option value="">-- Pilih Asesor Resmi --</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Skema Sertifikasi *</label>
+                  <input id="inpSkema" type="text" list="listSkema" required placeholder="Housekeeper / Caretaker 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 outline-none" />
+                  <datalist id="listSkema"></datalist>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-bold uppercase text-slate-500">Daftar NIK &amp; Nama Asesi *</label>
+                  <span class="text-[10px] text-slate-400">1 baris = 1 peserta</span>
+                </div>
+                <textarea id="inpBatchAsesi" rows="6" required placeholder="3210054703980003&#9;RIKA MARLINA&#10;3210054703980004&#9;SITI AMINAH" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 outline-none font-mono text-xs"></textarea>
+                <p class="text-[11px] text-slate-400 mt-1">Salin 2 kolom (NIK &amp; Nama) langsung dari Excel lalu tempel di sini.</p>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-indigo-900">
+                <strong>Auto-Deteksi Skema dari No. Sertifikat:</strong><br/>
+                <code class="font-bold">9111</code> = Housekeeper &bull; <code class="font-bold">5322</code> = Caretaker 1 &bull; <code class="font-bold">5311</code> = Babysitter 1
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan ke Rekap UJK</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- KOLOM KANAN (8/12): REKAP BULANAN PER ASESOR + TABEL REKAPITULASI UJK -->
+          <div id="rightWorkspaceCol" class="xl:col-span-8 space-y-5 min-w-0">
+
+            <!-- CARD 0: GRAFIK VISUALISASI INTERAKTIF UJK -->
+            <section id="sectionCharts" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Grafik Ringkasan Pelaksanaan UJK</h2>
+                    <p class="text-[11px] text-slate-500">Visualisasi tren asesi bulanan, distribusi skema, dan produktivitas asesor</p>
+                  </div>
+                </div>
+                <button type="button" onclick="toggleChartsVisibility()" id="btnToggleCharts" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                  <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                  <span>Sembunyikan Grafik</span>
+                </button>
+              </div>
+
+              <div id="chartsGridBody" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80">
+                  <div class="text-[11px] font-bold text-slate-700 mb-2">Tren Asesi per Bulan (K vs BK)</div>
+                  <div class="h-52 relative">
+                    <canvas id="chartMonthlyTrend"></canvas>
+                  </div>
+                </div>
+                <div class="lg:col-span-3 bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80">
+                  <div class="text-[11px] font-bold text-slate-700 mb-2">Proporsi Skema</div>
+                  <div class="h-52 relative">
+                    <canvas id="chartSkemaDist"></canvas>
+                  </div>
+                </div>
+                <div class="lg:col-span-4 bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80">
+                  <div class="text-[11px] font-bold text-slate-700 mb-2">Jumlah Asesi per Asesor</div>
+                  <div class="h-52 relative">
+                    <canvas id="chartAsesorBar"></canvas>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- CARD 1: REKAP BULAN & JUMLAH ASESI YANG DIUJI SETIAP BULAN OLEH ASESOR -->
+            <section id="sectionRekapAsesor" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <span>Rekap Bulanan &amp; Jumlah Asesi per Asesor</span>
+                    <span id="badgeRekapBulanTotal" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">0 Asesor</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Akumulasi jumlah asesi yang diuji setiap bulan oleh masing-masing asesor kompetensi</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="rekapBulanSelector" onchange="renderAsesorMonthlyRecap()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+                    <option value="">Semua Bulan (Matriks Bulanan)</option>
+                  </select>
+                  <button type="button" onclick="exportAsesorMonthlyExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span>Excel</span>
+                  </button>
+                  <button type="button" onclick="exportAsesorMonthlyPdf()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>PDF</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ringkasan Kartu Bulan (Klik bulan untuk memfilter rekap asesor bulan tersebut) -->
+              <div id="monthlySummaryCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+
+              <!-- Grafik Rekap Asesor & Tren Bulanan -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 bg-slate-50/80 rounded-xl p-4 border border-slate-200/80">
+                  <div class="text-[11px] font-bold text-slate-700 mb-2 flex items-center justify-between">
+                    <span>Grafik Perbandingan Jumlah Asesi per Asesor (K vs BK)</span>
+                    <span id="chartAsesorSubLabel" class="text-[10px] font-semibold text-indigo-600">Semua Periode</span>
+                  </div>
+                  <div class="h-60 relative">
+                    <canvas id="chartRekapAsesorDetail"></canvas>
+                  </div>
+                </div>
+                <div class="lg:col-span-5 bg-slate-50/80 rounded-xl p-4 border border-slate-200/80">
+                  <div class="text-[11px] font-bold text-slate-700 mb-2">Proporsi Asesi per Asesor (%)</div>
+                  <div class="h-60 relative">
+                    <canvas id="chartRekapAsesorShare"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tabel Jumlah Asesi yang Diuji Setiap Bulan oleh Asesor -->
+              <div id="asesorMonthlyTableContainer" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+            </section>
+
+            <!-- CARD 2: TABEL REKAPITULASI ASESI & JADWAL TUK (Gaya Referensi + Filter SISFO BNSP) -->
+            <section id="sectionTabelUjk" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 id="tabelUjkHeading" class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <span>Tabel Rekapitulasi Uji Kompetensi</span>
+                    <span id="badgeTableCount" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">0 Data</span>
+                  </h2>
+                  <p id="tabelUjkSubheading" class="text-[11px] text-slate-500 mt-0.5">Klik nama TUK untuk melihat daftar peserta, isi blangko/sertifikat, atau cetak SK Pleno</p>
+                </div>
+
+                <!-- Switcher Mode Tampilan -->
+                <div id="viewModeSwitcher" class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  <button id="btnViewTuk" onclick="setViewMode('tuk')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-2xs transition">
+                    Per TUK &amp; Jadwal
+                  </button>
+                  <button id="btnViewBulan" onclick="setViewMode('bulan')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                    Per Bulan
+                  </button>
+                  <button id="btnViewAll" onclick="setViewMode('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                    Semua Asesi
+                  </button>
+                </div>
+              </div>
+
+              <!-- Filter Bar Modern (Multi-Pilih TUK, Skema, Asesor + Pencarian Cepat) -->
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <!-- Multi TUK -->
+                  <div class="relative" id="dropdownTukWrapper">
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Filter TUK (&gt;1)</label>
+                    <button type="button" onclick="toggleMultiDropdown('tuk')" class="w-full px-3 py-2 rounded-xl bg-white text-slate-800 text-xs font-medium flex items-center justify-between border border-slate-200">
+                      <span id="labelMultiTuk" class="truncate">-- Semua TUK --</span>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="menuMultiTuk" class="hidden absolute left-0 right-0 mt-1 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 p-2 max-h-60 overflow-y-auto custom-scrollbar"></div>
+                  </div>
+
+                  <!-- Multi Skema -->
+                  <div class="relative" id="dropdownSkemaWrapper">
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Filter Skema (&gt;1)</label>
+                    <button type="button" onclick="toggleMultiDropdown('skema')" class="w-full px-3 py-2 rounded-xl bg-white text-slate-800 text-xs font-medium flex items-center justify-between border border-slate-200">
+                      <span id="labelMultiSkema" class="truncate">-- Semua Skema --</span>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="menuMultiSkema" class="hidden absolute left-0 right-0 mt-1 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 p-2 max-h-60 overflow-y-auto custom-scrollbar"></div>
+                  </div>
+
+                  <!-- Multi Asesor -->
+                  <div class="relative" id="dropdownAsesorWrapper">
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Filter Asesor (&gt;1)</label>
+                    <button type="button" onclick="toggleMultiDropdown('asesor')" class="w-full px-3 py-2 rounded-xl bg-white text-slate-800 text-xs font-medium flex items-center justify-between border border-slate-200">
+                      <span id="labelMultiAsesor" class="truncate">-- Semua Asesor --</span>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="menuMultiAsesor" class="hidden absolute left-0 right-0 mt-1 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 p-2 max-h-60 overflow-y-auto custom-scrollbar"></div>
+                  </div>
+
+                  <!-- Bulan UJK -->
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Periode Bulan UJK</label>
+                    <select id="filterBulan" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-white text-slate-800 text-xs font-medium border border-slate-200">
+                      <option value="">-- Semua Bulan --</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Baris Pencarian Data Asesi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-center">
+                  <input id="searchNik" type="text" placeholder="Cari NIK..." onkeyup="applyFilters()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <input id="searchNama" type="text" placeholder="Cari Nama Asesi..." onkeyup="applyFilters()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <input id="searchBlangko" type="text" placeholder="Cari No. Blangko..." onkeyup="applyFilters()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <input id="searchSertifikat" type="text" placeholder="Cari No. Sertifikat..." onkeyup="applyFilters()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <button type="button" onclick="resetAllFilters()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Reset Filter</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris Data Per Halaman -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <div class="flex items-center gap-2">
+                  <select id="pageSizeSelect" onchange="changePageSize()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="9999">Semua</option>
+                  </select>
+                  <span>data per halaman</span>
+                </div>
+                <div id="tableSummaryInfo" class="font-medium text-slate-500">Menampilkan 0 data</div>
+              </div>
+
+              <!-- Kontainer Tabel Utama -->
+              <div id="mainTableContainer" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+
+              <!-- Pagination -->
+              <div id="paginationBar" class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs"></div>
+            </section>
+
+            <!-- CARD 2B: REKAP DATA UJK GANTI SKEMA / MULTI-SKEMA (NIK SAMA, SKEMA BERBEDA) -->
+            <section id="sectionGantiSkema" class="bg-white rounded-2xl border border-fuchsia-200/90 shadow-2xs p-5 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="repeat" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                      <span>Rekap Data UJK Ganti Skema (NIK Sama, Skema Berbeda)</span>
+                      <span id="badgeGantiSkemaCount" class="px-2.5 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-700 text-[11px] font-bold">0 Peserta</span>
+                    </h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Peserta dengan NIK yang sama namun mengikuti skema berbeda otomatis direkap di sini (NIK + Skema sama tetap ditolak)</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="exportGantiSkemaExcel()" class="px-3 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200 text-xs font-bold inline-flex items-center gap-1 transition">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span>Export Excel</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="gantiSkemaTableContainer" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+            </section>
+
+            <!-- CARD 3: MASTER DATA TUK & ASESOR KOMPETENSI (Anti-Typo & Normalisasi Nama) -->
+            <section id="sectionMasterData" class="hidden space-y-5">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- MASTER DATA TUK -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="building-2" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <h2 class="text-sm font-extrabold text-slate-900">Master Data TUK Resmi</h2>
+                        <p class="text-[11px] text-slate-500">Daftar baku Tempat Uji Kompetensi agar tidak salah ketik</p>
+                      </div>
+                    </div>
+                    <span id="badgeMasterTukCount" class="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-bold">0 TUK</span>
+                  </div>
+
+                  <form onsubmit="handleAddMasterTuk(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <input id="mstTukKode" type="text" placeholder="Kode TUK (Opsional)" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono" />
+                    <input id="mstTukNama" type="text" required placeholder="Nama TUK Resmi (Contoh: BIC MAJALENGKA) *" class="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold uppercase" />
+                    <input id="mstTukKota" type="text" placeholder="Kota/Kabupaten" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                    <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-bold inline-flex items-center justify-center gap-1 transition">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>Tambah</span>
+                    </button>
+                  </form>
+
+                  <div id="masterTukTableContainer" class="overflow-x-auto rounded-xl border border-slate-200 max-h-80 overflow-y-auto custom-scrollbar"></div>
+                </div>
+
+                <!-- MASTER DATA ASESOR -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <h2 class="text-sm font-extrabold text-slate-900">Master Data Asesor Kompetensi</h2>
+                        <p class="text-[11px] text-slate-500">Daftar baku nama &amp; No. Registrasi MET Asesor LSP</p>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onclick="downloadAsesorExcelTemplate()" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition" title="Unduh format Excel daftar asesor">
+                        <i data-lucide="file-down" class="w-3 h-3"></i>
+                        <span>Template Excel</span>
+                      </button>
+                      <label class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Impor daftar asesor dari Excel">
+                        <i data-lucide="upload" class="w-3 h-3"></i>
+                        <span>Import</span>
+                        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportAsesorExcel(event)" />
+                      </label>
+                      <span id="badgeMasterAsesorCount" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">0 Asesor</span>
+                    </div>
+                  </div>
+
+                  <form onsubmit="handleAddMasterAsesor(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <input id="mstAsesorMet" type="text" placeholder="No. Reg MET" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono" />
+                    <input id="mstAsesorNama" type="text" required placeholder="Nama Lengkap &amp; Gelar Asesor *" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold" />
+                    <input id="mstAsesorNik" type="text" placeholder="NIK Asesor" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono" />
+                    <input id="mstAsesorSkema" type="text" placeholder="Skema Kompetensi" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                    <input id="mstAsesorMasaBerlaku" type="date" title="Masa Berlaku Sertifikat Asesor" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                    <input id="mstAsesorHp" type="text" placeholder="No. HP / WhatsApp" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono" />
+                    <input id="mstAsesorKota" type="text" placeholder="Domisili / Kota" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                    <select id="mstAsesorStatus" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold">
+                      <option value="Aktif">Aktif</option>
+                      <option value="Non-Aktif">Non-Aktif</option>
+                    </select>
+                    <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center justify-center gap-1 transition">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>Tambah</span>
+                    </button>
+                  </form>
+
+                  <div id="masterAsesorTableContainer" class="overflow-x-auto rounded-xl border border-slate-200 max-h-80 overflow-y-auto custom-scrollbar"></div>
+                </div>
+              </div>
+
+              <!-- ALAT NORMALISASI / GABUNG EJAAN NAMA LAMA (MERGE TYPO) -->
+              <div class="bg-white rounded-2xl border border-amber-200 shadow-2xs p-5 space-y-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="git-merge" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Normalisasi / Gabungkan Ejaan Nama Lama (Anti-Typo)</h3>
+                    <p class="text-[11px] text-slate-500">Seragamkan data transaksi lama yang salah ketik agar otomatis mengacu pada nama Master TUK atau Asesor yang baku</p>
+                  </div>
+                </div>
+
+                <form onsubmit="handleNormalizeMasterName(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs bg-amber-50/50 p-3.5 rounded-xl border border-amber-200/80">
+                  <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Jenis Data</label>
+                    <select id="normEntityType" onchange="populateNormalizeDropdowns()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-bold">
+                      <option value="tuk">Nama TUK</option>
+                      <option value="asesor">Nama Asesor</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-4">
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Nama Lama di Data (Salah Ketik)</label>
+                    <select id="normSourceName" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Nama di Transaksi --</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-4">
+                    <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Ubah Menjadi Nama Master Baku</label>
+                    <select id="normTargetName" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-indigo-900">
+                      <option value="">-- Pilih Nama Master Baku --</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold inline-flex items-center justify-center gap-1.5 transition">
+                      <i data-lucide="check-check" class="w-4 h-4"></i>
+                      <span>Seragamkan</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- CARD 4: FORM & ARSIP LINK GOOGLE DRIVE PERIODE BULANAN -->
+            <section id="sectionArsipDrive" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="folder-git-2" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Arsip Link Google Drive Periode Bulanan</h2>
+                    <p class="text-[11px] text-slate-500">Simpan tautan folder Google Drive dokumentasi UJK, Berita Acara, SK Pleno, &amp; Berkas Asesi per bulan</p>
+                  </div>
+                </div>
+                <span id="badgeDriveCount" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold">0 Link Tersimpan</span>
+              </div>
+
+              <form onsubmit="handleSaveMonthlyDriveLink(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="md:col-span-2">
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Periode Bulan *</label>
+                  <input id="drvPeriodeBulan" type="month" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold" />
+                </div>
+                <div class="md:col-span-3">
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">TUK / Nama Folder *</label>
+                  <input id="drvLabelFolder" type="text" required placeholder="Contoh: Berkas UJK November 2026" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold" />
+                </div>
+                <div class="md:col-span-4">
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Link Google Drive (URL) *</label>
+                  <input id="drvGoogleUrl" type="url" required placeholder="https://drive.google.com/drive/folders/..." class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-mono text-[11px]" />
+                </div>
+                <div class="md:col-span-2 relative" id="drvKeteranganWrapper">
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Keterangan Berkas</label>
+                  <button type="button" onclick="toggleDriveKetDropdown()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-left text-xs font-medium text-slate-700 flex items-center justify-between gap-1 hover:border-teal-500 transition">
+                    <span id="drvKetLabel" class="truncate text-slate-500">Pilih folder berkas...</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  </button>
+                  <div id="drvKetDropdownMenu" class="hidden absolute right-0 sm:left-0 mt-1 w-72 bg-white rounded-xl shadow-xl border border-slate-200 z-40 overflow-hidden">
+                    <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                      <span class="text-[10px] font-bold uppercase text-slate-500">Daftar Folder Dokumen</span>
+                      <button type="button" onclick="toggleAllDriveKet(true)" class="text-[10px] font-bold text-teal-600 hover:underline">Pilih Semua</button>
+                    </div>
+                    <div id="drvKetChecklist" class="divide-y divide-slate-100 max-h-60 overflow-y-auto custom-scrollbar"></div>
+                  </div>
+                </div>
+                <div class="md:col-span-1">
+                  <button type="submit" class="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold inline-flex items-center justify-center gap-1 transition" title="Simpan Link Drive">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Simpan</span>
+                  </button>
+                </div>
+              </form>
+
+              <div id="driveLinksTableContainer" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN & CETAK SK PLENO + KEPUTUSAN (WORD & PDF) -->
+  <div id="skModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-indigo-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="file-signature" class="w-4 h-4 text-amber-400"></i>
+            <span>Cetak Bundel SK Pleno &amp; Keputusan Hasil Uji</span>
+          </h3>
+          <p id="skTargetSubtitle" class="text-[11px] text-indigo-200 mt-0.5">Format Resmi LSP Pekerja Domestik Ratu Kompetensi Indonesia</p>
+        </div>
+        <button onclick="closeSkModal()" class="text-indigo-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form onsubmit="handleGenerateSkPdf(event)" class="p-5 space-y-3 text-xs max-h-[84vh] overflow-y-auto custom-scrollbar">
+        <input type="hidden" id="skGroupKeyInput" />
+
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+          <div class="text-[11px] text-indigo-900">
+            <span class="font-bold">Penomoran SK Otomatis:</span> Nomor urut surat menyesuaikan riwayat SK terakhir &amp; bulan/tahun penetapan.
+          </div>
+          <button type="button" onclick="applyAutoSkNumbers()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition">
+            <i data-lucide="wand-2" class="w-3 h-3"></i>
+            <span>Generate Nomor Baru</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. SK Komite Teknis</label>
+            <input id="skNoKomite" type="text" required value="0272/LSP-PD RKI/SKD/XI/2026" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. Surat Tugas Rapat Pleno</label>
+            <input id="skNoSuratTugas" type="text" required value="0272/LSP-PDRKI/ST/XI/2026" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. Berita Acara Pleno</label>
+            <input id="skNoBeritaAcara" type="text" required value="0272/LSP-PDRKI/BA/XI/2026" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. SK Penetapan Hasil Uji</label>
+            <input id="skNomorSurat" type="text" required value="0273/LSP-PD RKI/SKD/XI/2026" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tgl SK Komite Teknis</label>
+            <input id="skTglKomite" type="date" required value="2026-11-23" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tgl Rapat Pleno &amp; SK Hasil</label>
+            <input id="skTanggalPenetapan" type="date" required value="2026-11-24" onchange="applyAutoSkNumbers()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Waktu Rapat Pleno</label>
+            <input id="skWaktuPleno" type="text" required value="09.00 s/d Selesai" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tempat / Kota Penetapan</label>
+            <input id="skKotaPenetapan" type="text" required value="Cilacap" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Direktur LSP PD RKI</label>
+            <input id="skKetuaLsp" type="text" required value="RHIVO ESSAY RAMA YUHERMAN" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ketua Komite Teknis</label>
+            <input id="skKomiteKetua" type="text" required value="ADELYA PUTRI LARASATI" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Anggota Komite Teknis 1</label>
+            <input id="skKomiteAnggota1" type="text" required value="WINDA LESTARI" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Anggota Komite Teknis 2</label>
+            <input id="skKomiteAnggota2" type="text" required value="MELIANA" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label class="block font-bold text-slate-700">Logo Kop Surat LSP (Opsional — Tersimpan Otomatis)</label>
+          <p id="skLogoStatusText" class="text-[11px] text-slate-500">Menggunakan logo bawaan LSP Pekerja Domestik Ratu Kompetensi Indonesia atau unggah file logo (.png/.jpg).</p>
+          <input type="file" accept="image/*" onchange="handleSkLogoUpload(event)" class="text-[11px] text-slate-600" />
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeSkModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">Batal</button>
+          <button type="button" onclick="generateSkHasilWord()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Unduh Word (.doc)</span>
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Unduh PDF</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT IDENTITAS LENGKAP ASESI -->
+  <div id="editAsesiModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="user-pen" class="w-4 h-4 text-sky-400"></i>
+            <span>Edit Identitas &amp; Data Sertifikasi Asesi</span>
+          </h3>
+          <p class="text-[11px] text-slate-300 mt-0.5">Perbarui data lengkap peserta uji kompetensi</p>
+        </div>
+        <button onclick="closeEditAsesiModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditAsesi(event)" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="editAsesiId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">NIK (16 Digit) *</label>
+            <input id="editAsesiNik" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Lengkap Asesi *</label>
+            <input id="editAsesiNama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">TUK Pelaksana *</label>
+            <select id="editAsesiTuk" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Skema Sertifikasi *</label>
+            <input id="editAsesiSkema" type="text" list="listSkema" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Asesor *</label>
+            <select id="editAsesiAsesor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tanggal Uji *</label>
+            <input id="editAsesiTglUji" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nomor Blangko</label>
+            <input id="editAsesiBlangko" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nomor Sertifikat (Auto-Skema)</label>
+            <input id="editAsesiSertifikat" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tanggal SK Hasil Uji</label>
+            <input id="editAsesiTglSk" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Hasil Uji Kompetensi</label>
+            <select id="editAsesiHasil" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+              <option value="K">Kompeten (K)</option>
+              <option value="BK">Belum Kompeten (BK)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeEditAsesiModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG RIWAYAT PENERBITAN SK -->
+  <div id="skHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+            <span>Log Riwayat Penerbitan SK Pleno &amp; Keputusan Hasil Uji</span>
+          </h3>
+          <p class="text-[11px] text-slate-300 mt-0.5">Arsip audit otomatis setiap dokumen SK Word / PDF yang pernah dicetak</p>
+        </div>
+        <button onclick="closeSkHistoryModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto custom-scrollbar">
+        <div id="skHistoryTableContainer" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeSkHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SINKRONISASI MANUAL GOOGLE SHEETS CLOUD -->
+  <div id="cloudSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
+            <span>Sinkronisasi Manual Antar Perangkat (Google Sheet)</span>
+          </h3>
+          <p class="text-[11px] text-emerald-200 mt-0.5">Tempel link Google Sheet / Apps Script secara manual untuk sinkronisasi antar laptop/PC</p>
+        </div>
+        <button onclick="closeCloudSyncModal()" class="text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Link Google Sheet / Web App Apps Script *</label>
+            <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec atau link Google Sheet" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tahun Sheet Aktif</label>
+            <select id="cfgGasYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+              <option value="2026">Data_UJK_2026</option>
+              <option value="2027">Data_UJK_2027</option>
+              <option value="2028">Data_UJK_2028</option>
+              <option value="2025">Data_UJK_2025</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Akun Admin</label>
+            <input id="cfgGasEmail" type="email" readonly value="lsp.pdrki@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-700" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kunci / Password Sinkronisasi</label>
+            <input id="cfgGasPassword" type="password" placeholder="Password admin..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11px] text-slate-600">
+          <div><strong>Status Link:</strong> <span id="modalCloudStatusText" class="font-bold text-slate-800">Belum diisi (Isi manual untuk sinkron antar perangkat)</span></div>
+          <div><strong>Sinkronisasi Terakhir:</strong> <span id="modalLastSyncText">-</span></div>
+          <div class="text-slate-400">Gunakan <strong>Kirim ke Sheet (Push)</strong> di perangkat pertama, lalu tempel link yang sama &amp; klik <strong>Tarik Data (Pull)</strong> di perangkat kedua.</div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveCloudConfigOnly()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+              Simpan Link
+            </button>
+            <button type="button" onclick="disconnectGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="unplug" class="w-3.5 h-3.5"></i>
+              <span>Putuskan Koneksi</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="pullFromGoogleSheets(true)" id="btnPullCloud" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center gap-1.5">
+  <!-- MODAL: SINKRONISASI ANTAR PERANGKAT (GOOGLE SHEETS) -->
+  <div id="cloudSyncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-950 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
+            <span>Sinkronisasi Antar Perangkat (Google Sheet)</span>
+          </h3>
+          <p class="text-[11px] text-emerald-200 mt-0.5">Tempel link Web App Apps Script untuk sinkronisasi otomatis &amp; manual antar laptop/PC</p>
+        </div>
+        <button onclick="closeCloudSyncModal()" class="text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs overflow-y-auto custom-scrollbar">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Link Web App Google Apps Script *</label>
+            <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tahun Sheet Aktif</label>
+            <select id="cfgGasYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+              <option value="2026">Data_UJK_2026</option>
+              <option value="2027">Data_UJK_2027</option>
+              <option value="2028">Data_UJK_2028</option>
+              <option value="2025">Data_UJK_2025</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Akun Admin</label>
+            <input id="cfgGasEmail" type="email" readonly value="lsp.pdrki@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-700" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kunci / Password Sinkronisasi</label>
+            <input id="cfgGasPassword" type="password" placeholder="Password admin..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-[11px] text-slate-600">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <div>
+              <div class="font-bold text-slate-800">Mode Sinkronisasi Otomatis Antar Perangkat</div>
+              <div class="text-[10px] text-slate-500">Otomatis tarik data saat login &amp; kirim data 2 detik setelah ada perubahan</div>
+            </div>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="cfgGasAutoSync" type="checkbox" checked onchange="saveCloudConfigOnly()" class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
+              <span class="font-bold text-emerald-700">Aktif</span>
+            </label>
+          </div>
+          <div><strong>Status Link:</strong> <span id="modalCloudStatusText" class="font-bold text-slate-800">Belum diisi (Isi manual untuk sinkron antar perangkat)</span></div>
+          <div><strong>Sinkronisasi Terakhir:</strong> <span id="modalLastSyncText">-</span></div>
+          <div class="text-slate-400">Tempel link Web App Google Apps Script (<code>/exec</code>) yang sama di setiap laptop/PC agar seluruh perangkat saling sinkron otomatis.</div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveCloudConfigOnly()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+              Simpan Link
+            </button>
+            <button type="button" onclick="disconnectGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="unplug" class="w-3.5 h-3.5"></i>
+              <span>Putuskan Koneksi</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="pullFromGoogleSheets(true)" id="btnPullCloud" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>Tarik Data (Pull)</span>
+            </button>
+            <button type="button" onclick="pushToGoogleSheets(false)" id="btnPushCloud" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              <span>Kirim ke Sheet (Push)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sip_lsp_pdrki_records_v3';
+    const SK_CONFIG_KEY = 'sip_lsp_pdrki_sk_config_v2';
+    const SK_LOGO_KEY = 'sip_lsp_pdrki_logo_dataurl_v1';
+    const SK_HISTORY_KEY = 'sip_lsp_pdrki_sk_history_v1';
+    const MASTER_TUK_KEY = 'sip_lsp_pdrki_master_tuk_v1';
+    const MASTER_ASESOR_KEY = 'sip_lsp_pdrki_master_asesor_v1';
+    const DRIVE_LINKS_KEY = 'sip_lsp_pdrki_drive_links_v1';
+    const CLOUD_URL_KEY = 'sip_lsp_pdrki_gas_url_v1';
+    const CLOUD_YEAR_KEY = 'sip_lsp_pdrki_gas_year_v1';
+    const CLOUD_AUTO_KEY = 'sip_lsp_pdrki_gas_auto_v1';
+    const ALLOWED_ADMIN_EMAIL = 'lsp.pdrki@gmail.com';
+    const SESSION_EMAIL_KEY = 'sip_lsp_pdrki_session_email_v1';
+    const SESSION_PASS_KEY = 'sip_lsp_pdrki_session_pass_v1';
+    const SESSION_AUTH_MODE_KEY = 'sip_lsp_pdrki_session_auth_mode_v1';
+    const LAST_SYNC_KEY = 'sip_lsp_pdrki_last_sync_v1';
+
+    let autoSyncTimer = null;
+    let isCloudSyncing = false;
+    let records = [];
+    let filteredRecords = [];
+    let masterTuks = [];
+    let masterAsesors = [];
+    let monthlyDriveLinks = [];
+    let skHistoryLogs = [];
+    let selectedTuks = new Set();
+    let selectedSkemas = new Set();
+    let selectedAsesors = new Set();
+    let duplicateRecordIds = new Set();
+    let duplicateOnlyFilter = false;
+    let activeNavSection = 'dashboard';
+    let viewMode = 'tuk';
+    let currentPage = 1;
+    let pageSize = 10;
+    let chartMonthlyInstance = null;
+    let chartSkemaInstance = null;
+    let chartAsesorInstance = null;
+    let chartRekapAsesorDetailInstance = null;
+    let chartRekapAsesorShareInstance = null;
+
+    const DRIVE_FOLDER_OPTIONS = [
+      '01. Dokumen AK 01',
+      '02. Dokumen AK 02',
+      '03. Dokumen AK 05',
+      '04. Berita Acara Pleno',
+      '05. SK Hasil Sertifikasi Kompetensi',
+      '06. Foto Kegiatan Dengan Stam Tanggal'
+    ];
+    let selectedDriveKetSet = new Set(DRIVE_FOLDER_OPTIONS);
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function formatAsesiTitleCase(name) {
+      return String(name || '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase()
+        .replace(/\b([a-z\u00C0-\u017F])/g, (ch) => ch.toUpperCase());
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const passInput = document.getElementById('loginAdminPassword');
+      const eyeIcon = document.getElementById('loginEyeIcon');
+      if (!passInput) return;
+      const isPassword = passInput.type === 'password';
+      passInput.type = isPassword ? 'text' : 'password';
+      if (eyeIcon) {
+        eyeIcon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function handleAdminLogin(event) {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      try {
+        const emailInput = (document.getElementById('loginAdminEmail')?.value || '').trim().toLowerCase();
+        const passInput = (document.getElementById('loginAdminPassword')?.value || '').trim();
+        const yearInput = (document.getElementById('loginDataYear')?.value || '2026').trim();
+        const errorBox = document.getElementById('loginErrorBox');
+        const errorText = document.getElementById('loginErrorText');
+
+        if (!emailInput || emailInput !== ALLOWED_ADMIN_EMAIL) {
+          if (errorText) errorText.textContent = `Gunakan akun email resmi admin (${ALLOWED_ADMIN_EMAIL}).`;
+          if (errorBox) errorBox.classList.remove('hidden');
+          return false;
+        }
+
+        if (!passInput) {
+          if (errorText) errorText.textContent = 'Password admin wajib diisi.';
+          if (errorBox) errorBox.classList.remove('hidden');
+          return false;
+        }
+
+        if (errorBox) errorBox.classList.add('hidden');
+        sessionStorage.setItem(SESSION_EMAIL_KEY, emailInput);
+        sessionStorage.setItem(SESSION_PASS_KEY, passInput);
+        sessionStorage.setItem(SESSION_AUTH_MODE_KEY, 'local');
+        localStorage.setItem(CLOUD_YEAR_KEY, yearInput);
+
+        const overlay = document.getElementById('adminLoginOverlay');
+        if (overlay) {
+          overlay.style.display = 'none';
+          overlay.classList.add('hidden');
+        }
+
+        updateCloudStatusIndicators();
+        const { url, autoSync } = getCloudSettings();
+        if (url && autoSync) {
+          pullFromGoogleSheets(false);
+        }
+        showToast(`Selamat datang, ${emailInput}!`, 'success');
+      } catch (err) {
+        console.error('Login error:', err);
+      }
+      return false;
+    }
+
+    function handleAdminLogout() {
+      sessionStorage.removeItem(SESSION_EMAIL_KEY);
+      sessionStorage.removeItem(SESSION_PASS_KEY);
+      sessionStorage.removeItem(SESSION_AUTH_MODE_KEY);
+      const passInput = document.getElementById('loginAdminPassword');
+      if (passInput) passInput.value = '';
+      const overlay = document.getElementById('adminLoginOverlay');
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.style.display = 'flex';
+      }
+      showToast('Sesi dikunci. Silakan login kembali.', 'info');
+    }
+
+    function getCloudSettings() {
+      const url = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+      const year = (localStorage.getItem(CLOUD_YEAR_KEY) || '2026').trim();
+      const autoSync = localStorage.getItem(CLOUD_AUTO_KEY) !== '0';
+      const email = sessionStorage.getItem(SESSION_EMAIL_KEY) || ALLOWED_ADMIN_EMAIL;
+      const password = sessionStorage.getItem(SESSION_PASS_KEY) || '';
+      const lastSync = localStorage.getItem(LAST_SYNC_KEY) || '-';
+      return { url, year, autoSync, email, password, lastSync };
+    }
+
+    function updateCloudStatusIndicators() {
+      const { url, year, autoSync, lastSync } = getCloudSettings();
+      const badge = document.getElementById('cloudStatusBadge');
+      const yearBadge = document.getElementById('sidebarActiveYearBadge');
+      const btnLabel = document.getElementById('btnCloudSyncLabel');
+      const modalStatus = document.getElementById('modalCloudStatusText');
+      const modalLastSync = document.getElementById('modalLastSyncText');
+
+      if (yearBadge) yearBadge.textContent = year;
+      if (modalLastSync) modalLastSync.textContent = lastSync;
+
+      if (url) {
+        if (badge) {
+          badge.className = 'flex items-center gap-2 text-sky-400 font-semibold';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span><span>${autoSync ? 'Auto-Sync Aktif' : 'Sync Manual Siap'}</span>`;
+        }
+        if (btnLabel) btnLabel.textContent = autoSync ? 'Auto-Sync Sheet' : 'Sinkron Google Sheet';
+        if (modalStatus) {
+          modalStatus.textContent = autoSync
+            ? 'Terhubung & Sinkronisasi Otomatis Aktif'
+            : 'Terhubung (Mode Sinkronisasi Manual)';
+          modalStatus.className = 'font-bold text-emerald-700';
+        }
+      } else {
+        if (badge) {
+          badge.className = 'flex items-center gap-2 text-emerald-400 font-semibold';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Mode Lokal Siap</span>';
+        }
+        if (btnLabel) btnLabel.textContent = 'Sinkron Google Sheet';
+        if (modalStatus) {
+          modalStatus.textContent = 'Terputus / Mode Lokal (Tempel link untuk sinkron antar perangkat)';
+          modalStatus.className = 'font-bold text-slate-700';
+        }
+      }
+    }
+
+    function openCloudSyncModal() {
+      const { url, year, autoSync, email, password } = getCloudSettings();
+      const urlEl = document.getElementById('cfgGasUrl');
+      const yearEl = document.getElementById('cfgGasYear');
+      const autoEl = document.getElementById('cfgGasAutoSync');
+      const emailEl = document.getElementById('cfgGasEmail');
+      const passEl = document.getElementById('cfgGasPassword');
+      if (urlEl) urlEl.value = url;
+      if (yearEl) yearEl.value = year;
+      if (autoEl) autoEl.checked = autoSync;
+      if (emailEl) emailEl.value = email || ALLOWED_ADMIN_EMAIL;
+      if (passEl) passEl.value = password;
+      updateCloudStatusIndicators();
+      document.getElementById('cloudSyncModal')?.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCloudSyncModal() {
+      document.getElementById('cloudSyncModal')?.classList.add('hidden');
+    }
+
+    function saveCloudConfigOnly() {
+      let url = (document.getElementById('cfgGasUrl')?.value || '').trim();
+      const year = (document.getElementById('cfgGasYear')?.value || '2026').trim();
+      const autoEl = document.getElementById('cfgGasAutoSync');
+      const autoSync = autoEl ? autoEl.checked : true;
+      const pass = (document.getElementById('cfgGasPassword')?.value || '').trim();
+      if (url && url.endsWith('/dev')) {
+        url = url.replace(/\/dev$/, '/exec');
+        const urlEl = document.getElementById('cfgGasUrl');
+        if (urlEl) urlEl.value = url;
+      }
+      localStorage.setItem(CLOUD_URL_KEY, url);
+      localStorage.setItem(CLOUD_YEAR_KEY, year);
+      localStorage.setItem(CLOUD_AUTO_KEY, autoSync ? '1' : '0');
+      if (pass) sessionStorage.setItem(SESSION_PASS_KEY, pass);
+      updateCloudStatusIndicators();
+      showToast('Pengaturan link & mode sinkronisasi disimpan.', 'success');
+    }
+
+    function disconnectGoogleSheets() {
+      localStorage.removeItem(CLOUD_URL_KEY);
+      const urlEl = document.getElementById('cfgGasUrl');
+      if (urlEl) urlEl.value = '';
+      updateCloudStatusIndicators();
+      showToast('Koneksi Google Apps Script diputuskan (Mode Lokal Aktif).', 'info');
+    }
+
+    async function pullFromGoogleSheets(manualNotify = true) {
+      if (manualNotify) saveCloudConfigOnly();
+      const { url, year, email, password } = getCloudSettings();
+      if (!url) {
+        if (manualNotify) showToast('Masukkan link Web App Google Apps Script (/exec) terlebih dahulu.', 'error');
+        return;
+      }
+      if (!url.includes('script.google.com')) {
+        if (manualNotify) showToast('Gunakan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec).', 'error');
+        return;
+      }
+      const btn = document.getElementById('btnPullCloud');
+      if (btn) btn.disabled = true;
+      try {
+        const query = new URLSearchParams({
+          action: 'fetchAll',
+          year,
+          email: email || ALLOWED_ADMIN_EMAIL,
+          password: password || '',
+          nocache: '1'
+        });
+        const res = await fetch(`${url}?${query.toString()}`);
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          if (rawText.trim().startsWith('<')) {
+            throw new Error('Server Google mengembalikan halaman HTML. Pastikan di Google Apps Script Anda memilih "Who has access: Anyone" dan gunakan URL berakhiran /exec.');
+          }
+          throw new Error('Respon server tidak valid: ' + rawText.slice(0, 80));
+        }
+        if (!data.ok) throw new Error(data.error || 'Gagal menarik data dari Google Sheets.');
+
+        if (Array.isArray(data.records)) {
+          records = data.records.map((r) => ({
+            ...r,
+            nama: formatAsesiTitleCase(r.nama || ''),
+            tgl_uji: normalizeExcelDate(r.tgl_uji),
+            tgl_sk: normalizeExcelDate(r.tgl_sk)
+          }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+        if (Array.isArray(data.masterTuks) && data.masterTuks.length > 0) {
+          masterTuks = data.masterTuks;
+          localStorage.setItem(MASTER_TUK_KEY, JSON.stringify(masterTuks));
+        }
+        if (Array.isArray(data.masterAsesors) && data.masterAsesors.length > 0) {
+          masterAsesors = data.masterAsesors;
+          localStorage.setItem(MASTER_ASESOR_KEY, JSON.stringify(masterAsesors));
+        }
+        if (Array.isArray(data.monthlyDriveLinks)) {
+          monthlyDriveLinks = data.monthlyDriveLinks;
+          localStorage.setItem(DRIVE_LINKS_KEY, JSON.stringify(monthlyDriveLinks));
+        }
+        if (Array.isArray(data.skHistoryLogs)) {
+          skHistoryLogs = data.skHistoryLogs;
+          localStorage.setItem(SK_HISTORY_KEY, JSON.stringify(skHistoryLogs));
+        }
+
+        const nowLabel = new Date().toLocaleString('id-ID');
+        localStorage.setItem(LAST_SYNC_KEY, nowLabel);
+        updateCloudStatusIndicators();
+        refreshAllViews();
+        if (manualNotify) {
+          showToast(`Berhasil menarik ${records.length} data asesi dari Google Sheets (${year}).`, 'success');
+        }
+      } catch (err) {
+        if (manualNotify) showToast(`Gagal Pull Google Sheets: ${err.message}`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function pushToGoogleSheets(silent = false) {
+      if (isCloudSyncing) return;
+      if (!silent) saveCloudConfigOnly();
+      const { url, year, email, password } = getCloudSettings();
+      if (!url) {
+        if (!silent) showToast('Masukkan link Web App Google Apps Script (/exec) terlebih dahulu.', 'error');
+        return;
+      }
+      if (!url.includes('script.google.com')) {
+        if (!silent) showToast('Gunakan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec).', 'error');
+        return;
+      }
+      isCloudSyncing = true;
+      const btn = document.getElementById('btnPushCloud');
+      const badge = document.getElementById('cloudStatusBadge');
+      if (btn) btn.disabled = true;
+      if (badge) {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span><span>Menyinkronkan...</span>';
+      }
+      const payloadString = JSON.stringify({
+        action: 'syncFullState',
+        email: email || ALLOWED_ADMIN_EMAIL,
+        password: password || '',
+        year,
+        records,
+        masterTuks,
+        masterAsesors,
+        monthlyDriveLinks,
+        skHistoryLogs
+      });
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payloadString
+        });
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          if (rawText.trim().startsWith('<')) {
+            throw new Error('Server Google mengembalikan halaman HTML. Pastikan di Google Apps Script Anda memilih "Who has access: Anyone" dan gunakan URL berakhiran /exec.');
+          }
+          throw new Error('Respon server tidak valid: ' + rawText.slice(0, 80));
+        }
+        if (!data.ok) throw new Error(data.error || 'Gagal mengirim data ke Google Sheets.');
+
+        const nowLabel = new Date().toLocaleString('id-ID');
+        localStorage.setItem(LAST_SYNC_KEY, nowLabel);
+        updateCloudStatusIndicators();
+        if (!silent) {
+          showToast(`Berhasil mengirim ${records.length} data ke Google Sheets (${year}).`, 'success');
+        }
+      } catch (err) {
+        const errMsg = String(err && err.message ? err.message : err);
+        if (errMsg.includes('NetworkError') || errMsg.includes('Failed to fetch')) {
+          try {
+            await fetch(url, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: payloadString
+            });
+            const nowLabel = new Date().toLocaleString('id-ID') + ' (Terkirim)';
+            localStorage.setItem(LAST_SYNC_KEY, nowLabel);
+            updateCloudStatusIndicators();
+            if (!silent) {
+              showToast('Paket Push terkirim otomatis ke Google Apps Script!', 'success');
+            }
+            return;
+          } catch (fallbackErr) {
+            if (!silent) showToast('Gagal terhubung ke Google: Periksa koneksi internet / matikan VPN browser.', 'error');
+            return;
+          }
+        }
+        if (!silent) showToast(`Gagal Push Google Sheets: ${errMsg}`, 'error');
+      } finally {
+        isCloudSyncing = false;
+        if (btn) btn.disabled = false;
+        updateCloudStatusIndicators();
+      }
+    }
+
+    function scheduleAutoCloudSync() {
+      const { url, autoSync } = getCloudSettings();
+      if (!url || !autoSync) return;
+      if (autoSyncTimer) clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        pushToGoogleSheets(true);
+      }, 2000);
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      scheduleAutoCloudSync();
+    }
+
+    function saveMasterData() {
+      localStorage.setItem(MASTER_TUK_KEY, JSON.stringify(masterTuks));
+      localStorage.setItem(MASTER_ASESOR_KEY, JSON.stringify(masterAsesors));
+      scheduleAutoCloudSync();
+    }
+
+    function saveSkHistory() {
+      localStorage.setItem(SK_HISTORY_KEY, JSON.stringify(skHistoryLogs));
+      updateSkHistoryBadge();
+      scheduleAutoCloudSync();
+    }
+
+    function updateSkHistoryBadge() {
+      const el = document.getElementById('sidebarSkCount');
+      if (el) el.textContent = skHistoryLogs.length;
+    }
+
+    function detectSkemaFromSertifikat(noSert, fallbackSkema = '') {
+      const clean = String(noSert || '').trim();
+      if (!clean) return fallbackSkema;
+      if (clean.includes('9111')) return 'Housekeeper';
+      if (clean.includes('5322')) return 'Caretaker 1';
+      if (clean.includes('5311')) return 'Babysitter 1';
+      return fallbackSkema;
+    }
+
+    function normalizeSkemaKey(skema) {
+      return String(skema || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizeNikKey(nik) {
+      return String(nik || '').replace(/[^0-9a-zA-Z]/g, '').trim();
+    }
+
+    function findDuplicateConflict(nik, skema, excludeId = null) {
+      const cleanNik = normalizeNikKey(nik);
+      const cleanSkema = normalizeSkemaKey(skema);
+      if (!cleanNik) return null;
+      const sameNikRecords = records.filter((r) => r.id !== excludeId && normalizeNikKey(r.nik) === cleanNik);
+      if (sameNikRecords.length === 0) return null;
+      const sameSkemaRec = sameNikRecords.find((r) => normalizeSkemaKey(r.nama_skema) === cleanSkema);
+      if (sameSkemaRec) {
+        return { type: 'SAME_SKEMA', existing: sameSkemaRec };
+      }
+      return { type: 'DIFF_SKEMA', existingList: sameNikRecords };
+    }
+
+    function refreshDuplicateAudit() {
+      duplicateRecordIds = new Set();
+      const seenByNikSkema = new Map();
+      records.forEach((rec) => {
+        const key = `${normalizeNikKey(rec.nik)}|${normalizeSkemaKey(rec.nama_skema)}`;
+        if (!normalizeNikKey(rec.nik)) return;
+        if (seenByNikSkema.has(key)) {
+          duplicateRecordIds.add(seenByNikSkema.get(key));
+          duplicateRecordIds.add(rec.id);
+        } else {
+          seenByNikSkema.set(key, rec.id);
+        }
+      });
+
+      const banner = document.getElementById('duplicateAlertBanner');
+      const text = document.getElementById('duplicateAlertText');
+      if (banner && text) {
+        if (duplicateRecordIds.size > 0) {
+          banner.classList.remove('hidden');
+          text.textContent = `Ditemukan ${duplicateRecordIds.size} baris dengan NIK & Skema identik.`;
+        } else {
+          banner.classList.add('hidden');
+          duplicateOnlyFilter = false;
+        }
+      }
+    }
+
+    function toggleDuplicateOnlyFilter() {
+      duplicateOnlyFilter = !duplicateOnlyFilter;
+      const btn = document.getElementById('btnFilterDuplicate');
+      if (btn) {
+        btn.textContent = duplicateOnlyFilter ? 'Tampilkan Semua Data' : 'Tampilkan Hanya Data Duplikat';
+      }
+      applyFilters();
+    }
+
+    function seedInitialDataIfEmpty() {
+      const savedTuks = localStorage.getItem(MASTER_TUK_KEY);
+      const savedAsesors = localStorage.getItem(MASTER_ASESOR_KEY);
+      const savedRecords = localStorage.getItem(STORAGE_KEY);
+      const savedDrive = localStorage.getItem(DRIVE_LINKS_KEY);
+      const savedSkHist = localStorage.getItem(SK_HISTORY_KEY);
+
+      masterTuks = savedTuks ? JSON.parse(savedTuks) : [
+        { id: 'tuk_1', kode: 'TUK-001', nama: 'BIC MAJALENGKA', kota: 'Majalengka' },
+        { id: 'tuk_2', kode: 'TUK-002', nama: 'LSP PDRKI CILACAP', kota: 'Cilacap' },
+        { id: 'tuk_3', kode: 'TUK-003', nama: 'LPK PRIMA MANDIRI', kota: 'Indramayu' }
+      ];
+
+      masterAsesors = savedAsesors ? JSON.parse(savedAsesors) : [
+        { id: 'asr_1', met: 'MET.000.001234 2023', nama: 'SITI NURHALIZA, S.Pd.', nik: '', skema: 'Housekeeper', masaBerlaku: '', hp: '', email: '', kota: 'Cilacap', status: 'Aktif' },
+        { id: 'asr_2', met: 'MET.000.001235 2023', nama: 'DEWI SARTIKA, S.KM.', nik: '', skema: 'Caretaker 1', masaBerlaku: '', hp: '', email: '', kota: 'Majalengka', status: 'Aktif' }
+      ];
+
+      records = savedRecords
+        ? JSON.parse(savedRecords).map((r) => ({
+            ...r,
+            nama: formatAsesiTitleCase(r.nama || ''),
+            tgl_uji: normalizeExcelDate(r.tgl_uji),
+            tgl_sk: normalizeExcelDate(r.tgl_sk)
+          }))
+        : [
+        { id: 'rec_1', nik: '3210054703980001', nama: 'Rika Marlina', nama_skema: 'Housekeeper', nomor_blangko: 'BLK-2026-001', nomor_sertifikat: '9111 0 00001 2026', nama_asesor: 'SITI NURHALIZA, S.Pd.', tuk: 'BIC MAJALENGKA', tgl_uji: '2026-11-18', tgl_sk: '2026-11-24', hasil: 'K' },
+        { id: 'rec_2', nik: '3210054703980002', nama: 'Siti Aminah', nama_skema: 'Caretaker 1', nomor_blangko: 'BLK-2026-002', nomor_sertifikat: '5322 0 00002 2026', nama_asesor: 'DEWI SARTIKA, S.KM.', tuk: 'BIC MAJALENGKA', tgl_uji: '2026-11-18', tgl_sk: '2026-11-24', hasil: 'K' }
+      ];
+
+      monthlyDriveLinks = savedDrive ? JSON.parse(savedDrive) : [];
+      skHistoryLogs = savedSkHist ? JSON.parse(savedSkHist) : [];
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById('appSidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (sb) sb.classList.toggle('-translate-x-full');
+      if (bd) bd.classList.toggle('hidden');
+    }
+
+    function navigateSection(sectionKey) {
+      activeNavSection = sectionKey;
+      const mapTitle = {
+        'dashboard': 'Dashboard & Rekap',
+        'rekap-asesor': 'Rekap Bulan & Asesor',
+        'tabel-ujk': 'Tabel Rekap UJK (TUK)',
+        'data-asesi': 'Data Asesi',
+        'ganti-skema': 'UJK Ganti Skema',
+        'master-data': 'Master TUK & Asesor',
+        'arsip-drive': 'Arsip Drive Bulanan'
+      };
+      const mapHeaderTitle = {
+        'dashboard': 'Dashboard & Ringkasan Pelaksanaan UJK',
+        'rekap-asesor': 'Rekapitulasi Bulanan & Kinerja Asesor',
+        'tabel-ujk': 'Tabel Rekapitulasi UJK per TUK & Jadwal',
+        'data-asesi': 'Database Lengkap Seluruh Asesi Kompetensi',
+        'ganti-skema': 'Rekap Peserta UJK Ganti Skema (Multi-Skema)',
+        'master-data': 'Master Data Resmi TUK & Asesor Kompetensi',
+        'arsip-drive': 'Arsip Link Google Drive Dokumentasi Bulanan'
+      };
+
+      const bc = document.getElementById('headerBreadcrumbCurrent');
+      const hdr = document.getElementById('headerPageTitle');
+      if (bc && mapTitle[sectionKey]) bc.textContent = mapTitle[sectionKey];
+      if (hdr && mapHeaderTitle[sectionKey]) hdr.textContent = mapHeaderTitle[sectionKey];
+
+      // Sorot tombol menu sidebar yang sedang aktif
+      const navButtonMap = {
+        'dashboard': 'navDashboard',
+        'rekap-asesor': 'navRekapAsesor',
+        'tabel-ujk': 'navTabelUjk',
+        'data-asesi': 'navDataAsesi',
+        'ganti-skema': 'navGantiSkema',
+        'master-data': 'navMasterData',
+        'arsip-drive': 'navArsipDrive'
+      };
+      Object.entries(navButtonMap).forEach(([key, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const isActive = key === sectionKey;
+        btn.className = isActive
+          ? 'w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm transition'
+          : 'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white text-xs font-medium transition';
+      });
+
+      // Tampilkan hanya halaman yang sesuai dengan menu aktif
+      const secDashboard = document.getElementById('sectionDashboard');
+      const secForm = document.getElementById('sectionFormInput');
+      const secCharts = document.getElementById('sectionCharts');
+      const secRekapAsesor = document.getElementById('sectionRekapAsesor');
+      const secTabelUjk = document.getElementById('sectionTabelUjk');
+      const secGantiSkema = document.getElementById('sectionGantiSkema');
+      const secMaster = document.getElementById('sectionMasterData');
+      const secDrive = document.getElementById('sectionArsipDrive');
+      const rightCol = document.getElementById('rightWorkspaceCol');
+
+      const allSections = [secDashboard, secForm, secCharts, secRekapAsesor, secTabelUjk, secGantiSkema, secMaster, secDrive];
+      allSections.forEach((el) => el?.classList.add('hidden'));
+
+      if (sectionKey === 'dashboard') {
+        secDashboard?.classList.remove('hidden');
+        secForm?.classList.remove('hidden');
+        secCharts?.classList.remove('hidden');
+        if (rightCol) rightCol.className = 'xl:col-span-8 space-y-5 min-w-0';
+      } else {
+        // Lebarkan kolom kanan menjadi penuh (12 kolom) karena form input kiri disembunyikan
+        if (rightCol) rightCol.className = 'xl:col-span-12 space-y-5 min-w-0';
+        if (sectionKey === 'rekap-asesor') {
+          secRekapAsesor?.classList.remove('hidden');
+        } else if (sectionKey === 'tabel-ujk') {
+          secTabelUjk?.classList.remove('hidden');
+          setViewMode('tuk');
+        } else if (sectionKey === 'data-asesi') {
+          secTabelUjk?.classList.remove('hidden');
+          setViewMode('all');
+        } else if (sectionKey === 'ganti-skema') {
+          secGantiSkema?.classList.remove('hidden');
+        } else if (sectionKey === 'master-data') {
+          secMaster?.classList.remove('hidden');
+        } else if (sectionKey === 'arsip-drive') {
+          secDrive?.classList.remove('hidden');
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth < 1024) {
+        document.getElementById('appSidebar')?.classList.add('-translate-x-full');
+        document.getElementById('sidebarBackdrop')?.classList.add('hidden');
+      }
+    }
+
+    function populateMasterDropdowns() {
+      const tukOptions = ['<option value="">-- Pilih TUK Resmi --</option>']
+        .concat(masterTuks.map((t) => `<option value="${escapeHtml(t.nama)}">${escapeHtml(t.nama)}${t.kota ? ' (' + escapeHtml(t.kota) + ')' : ''}</option>`))
+        .join('');
+      const inpTuk = document.getElementById('inpTuk');
+      const editTuk = document.getElementById('editAsesiTuk');
+      if (inpTuk) inpTuk.innerHTML = tukOptions;
+      if (editTuk) editTuk.innerHTML = tukOptions;
+
+      const asesorOptions = ['<option value="">-- Pilih Asesor Resmi --</option>']
+        .concat(masterAsesors.map((a) => `<option value="${escapeHtml(a.nama)}">${escapeHtml(a.nama)}</option>`))
+        .join('');
+      const inpAsesor = document.getElementById('inpAsesor');
+      const editAsesor = document.getElementById('editAsesiAsesor');
+      if (inpAsesor) inpAsesor.innerHTML = asesorOptions;
+      if (editAsesor) editAsesor.innerHTML = asesorOptions;
+
+      const skemaSet = new Set(['Housekeeper', 'Caretaker 1', 'Babysitter 1', 'Family Cook', ...records.map((r) => r.nama_skema).filter(Boolean)]);
+      const listSkema = document.getElementById('listSkema');
+      if (listSkema) {
+        listSkema.innerHTML = Array.from(skemaSet).map((s) => `<option value="${escapeHtml(s)}"></option>`).join('');
+      }
+    }
+
+    function fillDemoBatchSample() {
+      const today = new Date().toISOString().slice(0, 10);
+      const tglEl = document.getElementById('inpTglUji');
+      if (tglEl && !tglEl.value) tglEl.value = today;
+      const tukEl = document.getElementById('inpTuk');
+      if (tukEl && masterTuks[0]) tukEl.value = masterTuks[0].nama;
+      const asrEl = document.getElementById('inpAsesor');
+      if (asrEl && masterAsesors[0]) asrEl.value = masterAsesors[0].nama;
+      const skmEl = document.getElementById('inpSkema');
+      if (skmEl) skmEl.value = 'Housekeeper';
+      const batchEl = document.getElementById('inpBatchAsesi');
+      if (batchEl) {
+        batchEl.value = '3210054703980011\tNina Karlina\n3210054703980012\tWulan Sari';
+      }
+    }
+
+    function handleSaveBatchAsesi(e) {
+      e.preventDefault();
+      const tgl_uji = document.getElementById('inpTglUji').value;
+      const tuk = document.getElementById('inpTuk').value.trim();
+      const nama_asesor = document.getElementById('inpAsesor').value.trim();
+      const nama_skema = document.getElementById('inpSkema').value.trim();
+      const rawLines = document.getElementById('inpBatchAsesi').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+      if (!tgl_uji || !tuk || !nama_asesor || !nama_skema || rawLines.length === 0) {
+        showToast('Lengkapi semua kolom jadwal dan daftar asesi.', 'error');
+        return;
+      }
+
+      let added = 0;
+      let rejectedSameSkema = 0;
+      let gantiSkemaCount = 0;
+
+      rawLines.forEach((line) => {
+        const parts = line.split(/\t|,|;/).map((p) => p.trim()).filter(Boolean);
+        let nik = '';
+        let nama = '';
+        if (parts.length >= 2) {
+          nik = parts[0];
+          nama = parts.slice(1).join(' ');
+        } else {
+          const m = line.match(/^([0-9]{8,20})\s+(.+)$/);
+          if (m) {
+            nik = m[1];
+            nama = m[2];
+          } else {
+            nama = line;
+          }
+        }
+
+        const conflict = findDuplicateConflict(nik, nama_skema);
+        if (conflict && conflict.type === 'SAME_SKEMA') {
+          rejectedSameSkema++;
+          return;
+        }
+        if (conflict && conflict.type === 'DIFF_SKEMA') {
+          gantiSkemaCount++;
+        }
+
+        records.unshift({
+          id: generateId('rec'),
+          nik,
+          nama: formatAsesiTitleCase(nama),
+          nama_skema,
+          nomor_blangko: '',
+          nomor_sertifikat: '',
+          nama_asesor,
+          tuk,
+          tgl_uji,
+          tgl_sk: '',
+          hasil: 'K'
+        });
+        added++;
+      });
+
+      saveRecords();
+      document.getElementById('inpBatchAsesi').value = '';
+      refreshAllViews();
+
+      let msg = `${added} asesi berhasil disimpan.`;
+      if (gantiSkemaCount > 0) msg += ` (${gantiSkemaCount} masuk rekap UJK Ganti Skema).`;
+      if (rejectedSameSkema > 0) msg += ` (${rejectedSameSkema} ditolak karena NIK & skema sama).`;
+      showToast(msg, rejectedSameSkema > 0 && added === 0 ? 'error' : 'success');
+    }
+
+    function formatMonthId(ym) {
+      if (!ym || ym.length < 7) return ym || '-';
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const [y, m] = ym.split('-');
+      const idx = parseInt(m, 10) - 1;
+      return `${months[idx] || m} ${y}`;
+    }
+
+    function normalizeExcelDate(val) {
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return val.toISOString().slice(0, 10);
+      }
+      const str = String(val ?? '').trim();
+      if (!str) return '';
+      if (/^\d{5}$/.test(str)) {
+        const serial = parseInt(str, 10);
+        const utcDays = Math.floor(serial - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dateObj.getTime())) {
+          return dateObj.toISOString().slice(0, 10);
+        }
+      }
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmyMatch) {
+        const dd = dmyMatch[1].padStart(2, '0');
+        const mm = dmyMatch[2].padStart(2, '0');
+        const yyyy = dmyMatch[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      const ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (ymdMatch) {
+        const yyyy = ymdMatch[1];
+        const mm = ymdMatch[2].padStart(2, '0');
+        const dd = ymdMatch[3].padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return str;
+    }
+
+    function formatDisplayDate(val) {
+      const iso = normalizeExcelDate(val);
+      const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        return `${m[3]}/${m[2]}/${m[1]}`;
+      }
+      return iso || '-';
+    }
+
+    function populateFilterOptions() {
+      const allTuks = Array.from(new Set([...masterTuks.map((t) => t.nama), ...records.map((r) => r.tuk).filter(Boolean)])).sort();
+      const allSkemas = Array.from(new Set(records.map((r) => r.nama_skema).filter(Boolean))).sort();
+      const allAsesors = Array.from(new Set([...masterAsesors.map((a) => a.nama), ...records.map((r) => r.nama_asesor).filter(Boolean)])).sort();
+      const allMonths = Array.from(new Set(records.map((r) => normalizeExcelDate(r.tgl_uji).slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))).sort().reverse();
+
+      renderMultiCheckboxMenu('tuk', allTuks, selectedTuks, 'labelMultiTuk', '-- Semua TUK --');
+      renderMultiCheckboxMenu('skema', allSkemas, selectedSkemas, 'labelMultiSkema', '-- Semua Skema --');
+      renderMultiCheckboxMenu('asesor', allAsesors, selectedAsesors, 'labelMultiAsesor', '-- Semua Asesor --');
+
+      const bulanSelect = document.getElementById('filterBulan');
+      const rekapBulanSel = document.getElementById('rekapBulanSelector');
+      const currentBulan = bulanSelect ? bulanSelect.value : '';
+      const currentRekapBulan = rekapBulanSel ? rekapBulanSel.value : '';
+
+      if (bulanSelect) {
+        bulanSelect.innerHTML = ['<option value="">-- Semua Bulan --</option>']
+          .concat(allMonths.map((m) => `<option value="${m}">${formatMonthId(m)}</option>`))
+          .join('');
+        bulanSelect.value = currentBulan;
+      }
+      if (rekapBulanSel) {
+        rekapBulanSel.innerHTML = ['<option value="">Semua Bulan (Matriks Bulanan)</option>']
+          .concat(allMonths.map((m) => `<option value="${m}">${formatMonthId(m)}</option>`))
+          .join('');
+        rekapBulanSel.value = currentRekapBulan;
+      }
+    }
+
+    function renderMultiCheckboxMenu(type, items, selectedSet, labelId, defaultLabel) {
+      const menu = document.getElementById(`menuMulti${type.charAt(0).toUpperCase() + type.slice(1)}`);
+      const label = document.getElementById(labelId);
+      if (label) {
+        label.textContent = selectedSet.size === 0 ? defaultLabel : `${selectedSet.size} dipilih`;
+      }
+      if (!menu) return;
+      if (items.length === 0) {
+        menu.innerHTML = '<div class="text-[11px] text-slate-400 p-2">Belum ada data</div>';
+        return;
+      }
+      menu.innerHTML = items.map((item) => {
+        const checked = selectedSet.has(item) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-xs">
+            <input type="checkbox" ${checked} onchange="toggleMultiItem('${type}', '${escapeHtml(item)}')" class="rounded border-slate-300 text-indigo-600" />
+            <span class="truncate">${escapeHtml(item)}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleMultiDropdown(type) {
+      const cap = type.charAt(0).toUpperCase() + type.slice(1);
+      const target = document.getElementById(`menuMulti${cap}`);
+      ['Tuk', 'Skema', 'Asesor'].forEach((k) => {
+        if (k !== cap) document.getElementById(`menuMulti${k}`)?.classList.add('hidden');
+      });
+      if (target) target.classList.toggle('hidden');
+    }
+
+    function toggleMultiItem(type, value) {
+      const setMap = { tuk: selectedTuks, skema: selectedSkemas, asesor: selectedAsesors };
+      const targetSet = setMap[type];
+      if (!targetSet) return;
+      if (targetSet.has(value)) targetSet.delete(value);
+      else targetSet.add(value);
+      populateFilterOptions();
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      selectedTuks.clear();
+      selectedSkemas.clear();
+      selectedAsesors.clear();
+      duplicateOnlyFilter = false;
+      const ids = ['filterBulan', 'searchNik', 'searchNama', 'searchBlangko', 'searchSertifikat'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      populateFilterOptions();
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const bulan = document.getElementById('filterBulan')?.value || '';
+      const qNik = (document.getElementById('searchNik')?.value || '').trim().toLowerCase();
+      const qNama = (document.getElementById('searchNama')?.value || '').trim().toLowerCase();
+      const qBlangko = (document.getElementById('searchBlangko')?.value || '').trim().toLowerCase();
+      const qSert = (document.getElementById('searchSertifikat')?.value || '').trim().toLowerCase();
+
+      filteredRecords = records.filter((r) => {
+        const cleanDate = normalizeExcelDate(r.tgl_uji);
+        if (duplicateOnlyFilter && !duplicateRecordIds.has(r.id)) return false;
+        if (selectedTuks.size > 0 && !selectedTuks.has(r.tuk)) return false;
+        if (selectedSkemas.size > 0 && !selectedSkemas.has(r.nama_skema)) return false;
+        if (selectedAsesors.size > 0 && !selectedAsesors.has(r.nama_asesor)) return false;
+        if (bulan && !cleanDate.startsWith(bulan)) return false;
+        if (qNik && !(r.nik || '').toLowerCase().includes(qNik)) return false;
+        if (qNama && !(r.nama || '').toLowerCase().includes(qNama)) return false;
+        if (qBlangko && !(r.nomor_blangko || '').toLowerCase().includes(qBlangko)) return false;
+        if (qSert && !(r.nomor_sertifikat || '').toLowerCase().includes(qSert)) return false;
+        return true;
+      });
+
+      currentPage = 1;
+      updateKpiCards();
+      renderCharts();
+      renderAsesorMonthlyRecap();
+      renderMainTable();
+      renderGantiSkemaSection();
+    }
+
+    function updateKpiCards() {
+      const scheduleKeys = new Set(filteredRecords.map((r) => `${r.tgl_uji}|${r.tuk}|${r.nama_skema}|${r.nama_asesor}`));
+      const asesorSet = new Set(filteredRecords.map((r) => r.nama_asesor).filter(Boolean));
+      const total = filteredRecords.length;
+      const kCount = filteredRecords.filter((r) => (r.hasil || 'K') === 'K').length;
+      const bkCount = filteredRecords.filter((r) => r.hasil === 'BK').length;
+      const emptyBlangko = filteredRecords.filter((r) => !String(r.nomor_blangko || '').trim()).length;
+      const pct = total > 0 ? Math.round((kCount / total) * 100) : 0;
+
+      document.getElementById('kpiTotalJadwal').textContent = scheduleKeys.size;
+      document.getElementById('kpiTotalAsesi').textContent = total;
+      document.getElementById('kpiAsesorAktif').textContent = `${asesorSet.size} Asesor bertugas`;
+      document.getElementById('kpiKompeten').textContent = kCount;
+      document.getElementById('kpiPersenK').textContent = `${pct}% kelulusan`;
+      document.getElementById('kpiBlangkoKosong').textContent = emptyBlangko;
+      document.getElementById('kpiBelumKompetenInfo').textContent = `${bkCount} Belum Kompeten (BK)`;
+    }
+
+    function toggleChartsVisibility() {
+      const body = document.getElementById('chartsGridBody');
+      const btn = document.getElementById('btnToggleCharts');
+      if (!body) return;
+      const isHidden = body.classList.toggle('hidden');
+      if (btn) {
+        btn.innerHTML = isHidden
+          ? '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Tampilkan Grafik</span>'
+          : '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Sembunyikan Grafik</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const monthMap = new Map();
+      const skemaMap = new Map();
+      const asesorMap = new Map();
+
+      filteredRecords.forEach((r) => {
+        const cleanDate = normalizeExcelDate(r.tgl_uji);
+        const ym = cleanDate.slice(0, 7) || 'Lainnya';
+        if (!monthMap.has(ym)) monthMap.set(ym, { k: 0, bk: 0 });
+        if ((r.hasil || 'K') === 'BK') monthMap.get(ym).bk++;
+        else monthMap.get(ym).k++;
+
+        const sk = r.nama_skema || 'Lainnya';
+        skemaMap.set(sk, (skemaMap.get(sk) || 0) + 1);
+
+        const asr = r.nama_asesor || 'Tanpa Asesor';
+        asesorMap.set(asr, (asesorMap.get(asr) || 0) + 1);
+      });
+
+      const sortedMonths = Array.from(monthMap.keys()).sort();
+      const ctxMonth = document.getElementById('chartMonthlyTrend');
+      if (ctxMonth) {
+        if (chartMonthlyInstance) chartMonthlyInstance.destroy();
+        chartMonthlyInstance = new Chart(ctxMonth, {
+          type: 'bar',
+          data: {
+            labels: sortedMonths.map(formatMonthId),
+            datasets: [
+              { label: 'Kompeten (K)', data: sortedMonths.map((m) => monthMap.get(m).k), backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Belum Kompeten (BK)', data: sortedMonths.map((m) => monthMap.get(m).bk), backgroundColor: '#f43f5e', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+        });
+      }
+
+      const skLabels = Array.from(skemaMap.keys());
+      const ctxSkema = document.getElementById('chartSkemaDist');
+      if (ctxSkema) {
+        if (chartSkemaInstance) chartSkemaInstance.destroy();
+        chartSkemaInstance = new Chart(ctxSkema, {
+          type: 'doughnut',
+          data: {
+            labels: skLabels,
+            datasets: [{ data: skLabels.map((k) => skemaMap.get(k)), backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+        });
+      }
+
+      const asrEntries = Array.from(asesorMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const ctxAsesor = document.getElementById('chartAsesorBar');
+      if (ctxAsesor) {
+        if (chartAsesorInstance) chartAsesorInstance.destroy();
+        chartAsesorInstance = new Chart(ctxAsesor, {
+          type: 'bar',
+          data: {
+            labels: asrEntries.map((e) => e[0].split(',')[0]),
+            datasets: [{ label: 'Jumlah Asesi', data: asrEntries.map((e) => e[1]), backgroundColor: '#6366f1', borderRadius: 6 }]
+          },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderAsesorMonthlyRecap() {
+      const selectedMonth = document.getElementById('rekapBulanSelector')?.value || '';
+      const monthCounts = new Map();
+      const asesorSet = new Set();
+
+      filteredRecords.forEach((r) => {
+        const cleanDate = normalizeExcelDate(r.tgl_uji);
+        const ym = cleanDate.slice(0, 7) || 'Tanpa Tanggal';
+        monthCounts.set(ym, (monthCounts.get(ym) || 0) + 1);
+        if (r.nama_asesor) asesorSet.add(r.nama_asesor);
+      });
+
+      document.getElementById('badgeRekapBulanTotal').textContent = `${asesorSet.size} Asesor`;
+
+      const cardsEl = document.getElementById('monthlySummaryCards');
+      if (cardsEl) {
+        const monthsSorted = Array.from(monthCounts.keys()).sort().reverse();
+        cardsEl.innerHTML = monthsSorted.map((ym) => {
+          const active = selectedMonth === ym;
+          return `
+            <button type="button" onclick="selectRekapBulan('${ym}')" class="p-3 rounded-xl border text-left transition ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 hover:bg-indigo-50/60 text-slate-800 border-slate-200'}">
+              <div class="text-[11px] font-bold ${active ? 'text-indigo-100' : 'text-slate-500'}">${escapeHtml(formatMonthId(ym))}</div>
+              <div class="text-lg font-extrabold mt-0.5">${monthCounts.get(ym)} Asesi</div>
+            </button>`;
+        }).join('');
+      }
+
+      const container = document.getElementById('asesorMonthlyTableContainer');
+      if (!container) return;
+
+      const scoped = selectedMonth
+        ? filteredRecords.filter((r) => normalizeExcelDate(r.tgl_uji).startsWith(selectedMonth))
+        : filteredRecords;
+
+      const subLbl = document.getElementById('chartAsesorSubLabel');
+      if (subLbl) subLbl.textContent = selectedMonth ? formatMonthId(selectedMonth) : 'Semua Periode';
+
+      const byAsesor = new Map();
+      scoped.forEach((r) => {
+        const name = r.nama_asesor || 'Belum Ditentukan';
+        if (!byAsesor.has(name)) byAsesor.set(name, { total: 0, k: 0, bk: 0, tuks: new Set() });
+        const item = byAsesor.get(name);
+        item.total++;
+        if ((r.hasil || 'K') === 'BK') item.bk++;
+        else item.k++;
+        if (r.tuk) item.tuks.add(r.tuk);
+      });
+
+      const rows = Array.from(byAsesor.entries()).sort((a, b) => b[1].total - a[1].total);
+      renderRekapAsesorDetailCharts(rows);
+
+      if (rows.length === 0) {
+        container.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada data rekap asesor pada periode ini.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+            <tr>
+              <th class="px-3.5 py-2.5 border-b">No</th>
+              <th class="px-3.5 py-2.5 border-b">Nama Asesor Kompetensi</th>
+              <th class="px-3.5 py-2.5 border-b text-center">Jumlah TUK</th>
+              <th class="px-3.5 py-2.5 border-b text-center">Kompeten (K)</th>
+              <th class="px-3.5 py-2.5 border-b text-center">BK</th>
+              <th class="px-3.5 py-2.5 border-b text-right">Total Asesi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.map(([name, st], idx) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3.5 py-2 font-semibold text-slate-500">${idx + 1}</td>
+                <td class="px-3.5 py-2 font-bold text-slate-800">${escapeHtml(name)}</td>
+                <td class="px-3.5 py-2 text-center">${st.tuks.size}</td>
+                <td class="px-3.5 py-2 text-center font-bold text-emerald-600">${st.k}</td>
+                <td class="px-3.5 py-2 text-center font-bold text-rose-600">${st.bk}</td>
+                <td class="px-3.5 py-2 text-right font-extrabold text-indigo-700">${st.total}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderRekapAsesorDetailCharts(rows) {
+      if (typeof Chart === 'undefined') return;
+      const labels = rows.map(([name]) => name);
+      const kData = rows.map(([, st]) => st.k);
+      const bkData = rows.map(([, st]) => st.bk);
+      const totalData = rows.map(([, st]) => st.total);
+
+      const ctxDetail = document.getElementById('chartRekapAsesorDetail');
+      if (ctxDetail) {
+        if (chartRekapAsesorDetailInstance) chartRekapAsesorDetailInstance.destroy();
+        chartRekapAsesorDetailInstance = new Chart(ctxDetail, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Kompeten (K)', data: kData, backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Belum Kompeten (BK)', data: bkData, backgroundColor: '#f43f5e', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      }
+
+      const ctxShare = document.getElementById('chartRekapAsesorShare');
+      if (ctxShare) {
+        if (chartRekapAsesorShareInstance) chartRekapAsesorShareInstance.destroy();
+        chartRekapAsesorShareInstance = new Chart(ctxShare, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: totalData,
+              backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      }
+    }
+
+    function gotoPage(p) {
+      currentPage = Math.max(1, p);
+      renderMainTable();
+    }
+
+    function selectRekapBulan(ym) {
+      const sel = document.getElementById('rekapBulanSelector');
+      if (!sel) return;
+      sel.value = sel.value === ym ? '' : ym;
+      renderAsesorMonthlyRecap();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      currentPage = 1;
+      const btnMap = { tuk: 'btnViewTuk', bulan: 'btnViewBulan', all: 'btnViewAll' };
+      Object.entries(btnMap).forEach(([k, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.className = k === mode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-2xs transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+      renderMainTable();
+    }
+
+    function changePageSize() {
+      const sel = document.getElementById('pageSizeSelect');
+      pageSize = sel ? parseInt(sel.value, 10) || 10 : 10;
+      currentPage = 1;
+      renderMainTable();
+    }
+
+    function renderMainTable() {
+      const container = document.getElementById('mainTableContainer');
+      const badge = document.getElementById('badgeTableCount');
+      const summary = document.getElementById('tableSummaryInfo');
+      const pagBar = document.getElementById('paginationBar');
+      if (badge) badge.textContent = `${filteredRecords.length} Data`;
+      if (!container) return;
+
+      if (viewMode === 'tuk') {
+        const groupsMap = new Map();
+        filteredRecords.forEach((r) => {
+          const cleanTgl = normalizeExcelDate(r.tgl_uji) || '-';
+          const tukName = (r.tuk || '-').trim();
+          const key = `${cleanTgl}|${tukName.toUpperCase()}`;
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, {
+              key,
+              tgl_uji: cleanTgl,
+              tuk: tukName,
+              skemas: new Set(),
+              asesors: new Set(),
+              items: []
+            });
+          }
+          const g = groupsMap.get(key);
+          if (r.nama_skema) g.skemas.add(r.nama_skema);
+          if (r.nama_asesor) g.asesors.add(r.nama_asesor);
+          g.items.push(r);
+        });
+
+        const groups = Array.from(groupsMap.values()).sort((a, b) => b.tgl_uji.localeCompare(a.tgl_uji));
+        const totalPages = Math.max(1, Math.ceil(groups.length / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const paged = groups.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+        if (summary) summary.textContent = `Menampilkan ${groups.length} kelompok TUK (${filteredRecords.length} asesi)`;
+
+        if (paged.length === 0) {
+          container.innerHTML = `
+            <div class="p-12 text-center space-y-2 bg-slate-50/40">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="search-x" class="w-5 h-5"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-700">Tidak ada jadwal TUK ditemukan</div>
+              <p class="text-[11px] text-slate-400">Coba ubah kata kunci pencarian atau klik Reset Filter untuk menampilkan semua jadwal.</p>
+            </div>`;
+          if (pagBar) pagBar.innerHTML = '';
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50/90 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3.5 w-12 text-center">No</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Tanggal Uji</th>
+                <th class="px-4 py-3.5">Lokasi TUK &amp; Status</th>
+                <th class="px-4 py-3.5">Skema &amp; Asesor Bertugas</th>
+                <th class="px-4 py-3.5">Progres Peserta (K / BK)</th>
+                <th class="px-4 py-3.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              ${paged.map((g, idx) => {
+                const total = g.items.length;
+                const kCount = g.items.filter((i) => (i.hasil || 'K') === 'K').length;
+                const bkCount = g.items.filter((i) => i.hasil === 'BK').length;
+                const emptyBlk = g.items.filter((i) => !String(i.nomor_blangko || '').trim()).length;
+                const kPct = total > 0 ? Math.round((kCount / total) * 100) : 0;
+                const skemaArr = Array.from(g.skemas);
+                const asesorArr = Array.from(g.asesors);
+
+                return `
+                  <tr class="group hover:bg-indigo-50/35 transition-colors duration-150">
+                    <td class="px-4 py-3.5 text-center font-bold text-slate-400 group-hover:text-indigo-600">
+                      ${(currentPage - 1) * pageSize + idx + 1}
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-200/70">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        ${escapeHtml(formatDisplayDate(g.tgl_uji))}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <button type="button" onclick="filterByGroup('${escapeHtml(g.tuk)}', '${escapeHtml(g.tgl_uji)}')" class="font-extrabold text-slate-900 group-hover:text-indigo-700 hover:underline text-left text-[13px] leading-snug block">
+                        ${escapeHtml(g.tuk)}
+                      </button>
+                      <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        ${emptyBlk > 0
+                          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 font-semibold"><i data-lucide="clock" class="w-3 h-3"></i> ${emptyBlk} blangko kosong</span>`
+                          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-semibold"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Blangko lengkap</span>`
+                        }
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 space-y-1.5">
+                      <div class="flex flex-wrap gap-1">
+                        ${skemaArr.length > 0
+                          ? skemaArr.map((sk) => `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-bold text-[11px]">${escapeHtml(sk)}</span>`).join('')
+                          : '<span class="text-slate-400">-</span>'}
+                      </div>
+                      <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        <span class="font-medium">${escapeHtml(asesorArr.join(' • ') || '-')}</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 min-w-[175px]">
+                      <div class="flex items-center justify-between gap-2 text-[11px] mb-1.5">
+                        <span class="font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">${total} Peserta</span>
+                        <span>
+                          <strong class="text-emerald-600">${kCount} K</strong>
+                          <span class="text-slate-300 mx-0.5">/</span>
+                          <strong class="text-rose-600">${bkCount} BK</strong>
+                        </span>
+                      </div>
+                      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex">
+                        <div style="width: ${kPct}%" class="bg-emerald-500 h-full transition-all duration-300"></div>
+                        <div style="width: ${100 - kPct}%" class="bg-rose-400 h-full transition-all duration-300"></div>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button type="button" onclick="filterByGroup('${escapeHtml(g.tuk)}', '${escapeHtml(g.tgl_uji)}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] inline-flex items-center gap-1.5 shadow-2xs transition">
+                          <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
+                          <span>Lihat Asesi</span>
+                        </button>
+                        <button type="button" onclick="openSkModal('${escapeHtml(g.key)}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] inline-flex items-center gap-1.5 shadow-xs transition">
+                          <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                          <span>Cetak SK</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+
+        renderPaginationBar(pagBar, currentPage, totalPages);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (viewMode === 'bulan') {
+        const monthGroupsMap = new Map();
+        filteredRecords.forEach((r) => {
+          const ym = normalizeExcelDate(r.tgl_uji).slice(0, 7) || 'Tanpa Tanggal';
+          if (!monthGroupsMap.has(ym)) monthGroupsMap.set(ym, []);
+          monthGroupsMap.get(ym).push(r);
+        });
+        const mGroups = Array.from(monthGroupsMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+        if (summary) summary.textContent = `Menampilkan ${mGroups.length} periode bulan (${filteredRecords.length} asesi)`;
+        if (pagBar) pagBar.innerHTML = '';
+
+        container.innerHTML = `
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50/90 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3.5 w-12 text-center">No</th>
+                <th class="px-4 py-3.5">Periode Bulan</th>
+                <th class="px-4 py-3.5 text-center">Jumlah TUK</th>
+                <th class="px-4 py-3.5 text-center">Kompeten (K)</th>
+                <th class="px-4 py-3.5 text-center">Belum Kompeten (BK)</th>
+                <th class="px-4 py-3.5 text-right">Total Asesi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              ${mGroups.map(([ym, items], idx) => {
+                const tuks = new Set(items.map((i) => i.tuk).filter(Boolean));
+                const kCount = items.filter((i) => (i.hasil || 'K') === 'K').length;
+                const bkCount = items.filter((i) => i.hasil === 'BK').length;
+                return `
+                  <tr class="hover:bg-indigo-50/35 transition-colors">
+                    <td class="px-4 py-3.5 text-center font-bold text-slate-400">${idx + 1}</td>
+                    <td class="px-4 py-3.5 font-extrabold text-indigo-700 text-[13px]">${escapeHtml(formatMonthId(ym))}</td>
+                    <td class="px-4 py-3.5 text-center"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 font-bold text-slate-700">${tuks.size} TUK</span></td>
+                    <td class="px-4 py-3.5 text-center font-bold text-emerald-600">${kCount}</td>
+                    <td class="px-4 py-3.5 text-center font-bold text-rose-600">${bkCount}</td>
+                    <td class="px-4 py-3.5 text-right font-extrabold text-slate-900 text-[13px]">${items.length} Asesi</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      // Mode: Semua Asesi
+      const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const paged = filteredRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+      if (summary) summary.textContent = `Menampilkan ${paged.length} dari ${filteredRecords.length} asesi`;
+
+      if (paged.length === 0) {
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-2 bg-slate-50/40">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="user-x" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs font-bold text-slate-700">Tidak ada data asesi ditemukan</div>
+            <p class="text-[11px] text-slate-400">Sesuaikan filter pencarian di atas atau klik Reset Filter.</p>
+          </div>`;
+        if (pagBar) pagBar.innerHTML = '';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-50/90 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="px-3.5 py-3.5 w-12 text-center">No</th>
+              <th class="px-3.5 py-3.5">Identitas Asesi</th>
+              <th class="px-3.5 py-3.5">Skema &amp; TUK</th>
+              <th class="px-3.5 py-3.5">Asesor &amp; Tgl Uji</th>
+              <th class="px-3.5 py-3.5">Blangko &amp; Sertifikat</th>
+              <th class="px-3.5 py-3.5 text-center">Status (Klik Ubah)</th>
+              <th class="px-3.5 py-3.5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            ${paged.map((r, idx) => {
+              const isDup = duplicateRecordIds.has(r.id);
+              const isKompeten = (r.hasil || 'K') === 'K';
+              return `
+                <tr class="group ${isDup ? 'bg-rose-50/70' : 'hover:bg-indigo-50/35'} transition-colors">
+                  <td class="px-3.5 py-3 text-center font-bold text-slate-400 group-hover:text-indigo-600">
+                    ${(currentPage - 1) * pageSize + idx + 1}
+                  </td>
+                  <td class="px-3.5 py-3">
+                    <div class="font-extrabold text-slate-900 text-[13px]">${escapeHtml(formatAsesiTitleCase(r.nama))}</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <span class="font-mono text-[11px] text-slate-500">${escapeHtml(r.nik || '-')}</span>
+                      ${r.nik ? `<button type="button" onclick="copyTextValue('${escapeHtml(r.nik)}', 'NIK')" class="text-slate-400 hover:text-indigo-600 transition" title="Salin NIK"><i data-lucide="copy" class="w-3 h-3"></i></button>` : ''}
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-3 space-y-1">
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-bold text-[11px]">${escapeHtml(r.nama_skema || '-')}</span>
+                    <div class="text-[11px] font-medium text-slate-600">${escapeHtml(r.tuk || '-')}</div>
+                  </td>
+                  <td class="px-3.5 py-3">
+                    <div class="font-semibold text-slate-800">${escapeHtml(r.nama_asesor || '-')}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 inline-flex items-center gap-1">
+                      <i data-lucide="calendar" class="w-3 h-3 text-slate-400"></i>
+                      ${escapeHtml(formatDisplayDate(r.tgl_uji))}
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-3 font-mono text-[11px] space-y-0.5">
+                    <div>
+                      <span class="text-slate-400">Blk:</span>
+                      ${r.nomor_blangko
+                        ? `<span class="font-semibold text-slate-700">${escapeHtml(r.nomor_blangko)}</span>`
+                        : `<span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 font-sans text-[10px] font-semibold">Belum diisi</span>`}
+                    </div>
+                    <div>
+                      <span class="text-slate-400">Sert:</span>
+                      <span class="font-semibold text-slate-700">${escapeHtml(r.nomor_sertifikat || '-')}</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-3 text-center">
+                    <button type="button" onclick="quickToggleAsesiHasil('${r.id}')" title="Klik untuk mengganti status K / BK" class="px-2.5 py-1 rounded-full font-extrabold text-[11px] inline-flex items-center gap-1 transition cursor-pointer ${isKompeten ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-rose-100 hover:bg-rose-200 text-rose-800'}">
+                      <span class="w-1.5 h-1.5 rounded-full ${isKompeten ? 'bg-emerald-600' : 'bg-rose-600'}"></span>
+                      <span>${isKompeten ? 'K' : 'BK'}</span>
+                    </button>
+                  </td>
+                  <td class="px-3.5 py-3 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" onclick="openEditAsesiModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 font-bold text-[11px] inline-flex items-center gap-1 transition" title="Edit Data Asesi">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" onclick="deleteAsesiRecord('${r.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 transition" title="Hapus Data Asesi">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+
+      renderPaginationBar(pagBar, currentPage, totalPages);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPaginationBar(pagBar, page, totalPages) {
+      if (!pagBar) return;
+      if (totalPages <= 1) {
+        pagBar.innerHTML = '';
+        return;
+      }
+      const pages = [];
+      const start = Math.max(1, page - 2);
+      const end = Math.min(totalPages, page + 2);
+      for (let i = start; i <= end; i++) pages.push(i);
+
+      pagBar.innerHTML = `
+        <div class="text-slate-500">Halaman <strong class="text-slate-800">${page}</strong> dari <strong class="text-slate-800">${totalPages}</strong></div>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="gotoPage(${page - 1})" ${page <= 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 font-semibold text-slate-700 transition">‹ Sebelumnya</button>
+          ${pages.map((p) => `
+            <button type="button" onclick="gotoPage(${p})" class="w-8 h-8 rounded-lg font-bold text-xs transition ${p === page ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              ${p}
+            </button>`).join('')}
+          <button type="button" onclick="gotoPage(${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 font-semibold text-slate-700 transition">Berikutnya ›</button>
+        </div>`;
+    }
+
+    function quickToggleAsesiHasil(id) {
+      const idx = records.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+      records[idx].hasil = (records[idx].hasil || 'K') === 'K' ? 'BK' : 'K';
+      saveRecords();
+      refreshAllViews();
+      showToast(`Status ${records[idx].nama} diubah menjadi ${records[idx].hasil}.`, 'info');
+    }
+
+    function copyTextValue(text, label = 'Teks') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} (${text}) disalin ke clipboard.`, 'success');
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function filterByGroup(tukName, tglUji) {
+      selectedTuks.clear();
+      if (tukName) selectedTuks.add(tukName);
+      populateFilterOptions();
+      filteredRecords = records.filter((r) => {
+        const cleanDate = normalizeExcelDate(r.tgl_uji);
+        return (r.tuk || '').trim() === (tukName || '').trim() && (!tglUji || cleanDate === tglUji);
+      });
+      setViewMode('all');
+      updateKpiCards();
+      renderCharts();
+      renderAsesorMonthlyRecap();
+      renderMainTable();
+      renderGantiSkemaSection();
+    }
+
+    function renderGantiSkemaSection() {
+      const container = document.getElementById('gantiSkemaTableContainer');
+      const badge = document.getElementById('badgeGantiSkemaCount');
+      const sideBadge = document.getElementById('sidebarGantiSkemaCount');
+
+      const byNik = new Map();
+      records.forEach((r) => {
+        const cleanNik = normalizeNikKey(r.nik);
+        if (!cleanNik) return;
+        if (!byNik.has(cleanNik)) byNik.set(cleanNik, []);
+        byNik.get(cleanNik).push(r);
+      });
+
+      const multiSkemaList = [];
+      byNik.forEach((list, nik) => {
+        const distinctSkemas = new Set(list.map((i) => normalizeSkemaKey(i.nama_skema)));
+        if (distinctSkemas.size > 1) {
+          const sorted = [...list].sort((a, b) => (a.tgl_uji || '').localeCompare(b.tgl_uji || ''));
+          multiSkemaList.push({
+            nik,
+            nama: sorted[sorted.length - 1].nama,
+            history: sorted
+          });
+        }
+      });
+
+      if (badge) badge.textContent = `${multiSkemaList.length} Peserta`;
+      if (sideBadge) sideBadge.textContent = multiSkemaList.length;
+      if (!container) return;
+
+      if (multiSkemaList.length === 0) {
+        container.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada peserta dengan NIK sama yang mengikuti skema berbeda.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-fuchsia-50 text-fuchsia-900 font-bold uppercase text-[10px]">
+            <tr>
+              <th class="px-3.5 py-2.5 border-b">No</th>
+              <th class="px-3.5 py-2.5 border-b">NIK &amp; Nama Peserta</th>
+              <th class="px-3.5 py-2.5 border-b">Riwayat &amp; Perpindahan Skema Kompetensi</th>
+              <th class="px-3.5 py-2.5 border-b text-center">Total Skema</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${multiSkemaList.map((item, idx) => `
+              <tr class="hover:bg-fuchsia-50/30">
+                <td class="px-3.5 py-2.5 font-semibold text-slate-500">${idx + 1}</td>
+                <td class="px-3.5 py-2.5">
+                  <div class="font-bold text-slate-900">${escapeHtml(formatAsesiTitleCase(item.nama))}</div>
+                  <div class="font-mono text-[11px] text-slate-500">${escapeHtml(item.nik)}</div>
+                </td>
+                <td class="px-3.5 py-2.5 space-y-1">
+                  ${item.history.map((h, i) => `
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-700">#${i + 1}</span>
+                      <span class="font-bold text-fuchsia-700">${escapeHtml(h.nama_skema)}</span>
+                      <span class="text-slate-400">&bull;</span>
+                      <span>${escapeHtml(h.tuk)}</span>
+                      <span class="text-slate-400">(${escapeHtml(h.tgl_uji || '-')})</span>
+                      <span class="px-1.5 py-0.5 rounded font-bold ${(h.hasil || 'K') === 'K' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${escapeHtml(h.hasil || 'K')}</span>
+                    </div>`).join('')}
+                </td>
+                <td class="px-3.5 py-2.5 text-center font-extrabold text-fuchsia-700">${item.history.length}x</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function openEditAsesiModal(id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+      document.getElementById('editAsesiId').value = rec.id;
+      document.getElementById('editAsesiNik').value = rec.nik || '';
+      document.getElementById('editAsesiNama').value = formatAsesiTitleCase(rec.nama || '');
+      document.getElementById('editAsesiTuk').value = rec.tuk || '';
+      document.getElementById('editAsesiSkema').value = rec.nama_skema || '';
+      document.getElementById('editAsesiAsesor').value = rec.nama_asesor || '';
+      document.getElementById('editAsesiTglUji').value = rec.tgl_uji || '';
+      document.getElementById('editAsesiBlangko').value = rec.nomor_blangko || '';
+      document.getElementById('editAsesiSertifikat').value = rec.nomor_sertifikat || '';
+      document.getElementById('editAsesiTglSk').value = rec.tgl_sk || '';
+      document.getElementById('editAsesiHasil').value = rec.hasil || 'K';
+      document.getElementById('editAsesiModal').classList.remove('hidden');
+    }
+
+    function closeEditAsesiModal() {
+      document.getElementById('editAsesiModal')?.classList.add('hidden');
+    }
+
+    function handleSaveEditAsesi(e) {
+      e.preventDefault();
+      const id = document.getElementById('editAsesiId').value;
+      const idx = records.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+
+      const nik = document.getElementById('editAsesiNik').value.trim();
+      const nama = formatAsesiTitleCase(document.getElementById('editAsesiNama').value);
+      const tuk = document.getElementById('editAsesiTuk').value.trim();
+      const rawSkema = document.getElementById('editAsesiSkema').value.trim();
+      const nama_asesor = document.getElementById('editAsesiAsesor').value.trim();
+      const tgl_uji = document.getElementById('editAsesiTglUji').value;
+      const nomor_blangko = document.getElementById('editAsesiBlangko').value.trim();
+      const nomor_sertifikat = document.getElementById('editAsesiSertifikat').value.trim();
+      const tgl_sk = document.getElementById('editAsesiTglSk').value;
+      const hasil = document.getElementById('editAsesiHasil').value;
+      const nama_skema = detectSkemaFromSertifikat(nomor_sertifikat, rawSkema);
+
+      const conflict = findDuplicateConflict(nik, nama_skema, id);
+      if (conflict && conflict.type === 'SAME_SKEMA') {
+        showToast('Perubahan ditolak: NIK tersebut sudah terdaftar pada skema yang sama.', 'error');
+        return;
+      }
+
+      records[idx] = {
+        ...records[idx],
+        nik, nama, tuk, nama_skema, nama_asesor, tgl_uji, nomor_blangko, nomor_sertifikat, tgl_sk, hasil
+      };
+      saveRecords();
+      closeEditAsesiModal();
+      refreshAllViews();
+      showToast('Data asesi berhasil diperbarui.', 'success');
+    }
+
+    function deleteAsesiRecord(id) {
+      records = records.filter((r) => r.id !== id);
+      saveRecords();
+      refreshAllViews();
+      showToast('Data asesi dihapus.', 'info');
+    }
+
+    function handleAddMasterTuk(e) {
+      e.preventDefault();
+      const kode = document.getElementById('mstTukKode').value.trim();
+      const nama = document.getElementById('mstTukNama').value.trim().toUpperCase();
+      const kota = document.getElementById('mstTukKota').value.trim();
+      if (!nama) return;
+      if (masterTuks.some((t) => t.nama.toUpperCase() === nama)) {
+        showToast('Nama TUK sudah ada di Master Data.', 'error');
+        return;
+      }
+      masterTuks.push({ id: generateId('tuk'), kode, nama, kota });
+      saveMasterData();
+      e.target.reset();
+      refreshAllViews();
+      showToast(`TUK ${nama} ditambahkan.`, 'success');
+    }
+
+    function deleteMasterTuk(id) {
+      masterTuks = masterTuks.filter((t) => t.id !== id);
+      saveMasterData();
+      refreshAllViews();
+      showToast('Master TUK dihapus.', 'info');
+    }
+
+    function handleAddMasterAsesor(e) {
+      e.preventDefault();
+      const met = document.getElementById('mstAsesorMet').value.trim();
+      const nama = document.getElementById('mstAsesorNama').value.trim();
+      const nik = document.getElementById('mstAsesorNik').value.trim();
+      const skema = document.getElementById('mstAsesorSkema').value.trim();
+      const masaBerlaku = document.getElementById('mstAsesorMasaBerlaku').value;
+      const hp = document.getElementById('mstAsesorHp').value.trim();
+      const kota = document.getElementById('mstAsesorKota').value.trim();
+      const status = document.getElementById('mstAsesorStatus').value;
+      if (!nama) return;
+      masterAsesors.push({
+        id: generateId('asr'), met, nama, nik, skema, masaBerlaku, hp, email: '', kota, status
+      });
+      saveMasterData();
+      e.target.reset();
+      refreshAllViews();
+      showToast(`Asesor ${nama} ditambahkan.`, 'success');
+    }
+
+    function deleteMasterAsesor(id) {
+      masterAsesors = masterAsesors.filter((a) => a.id !== id);
+      saveMasterData();
+      refreshAllViews();
+      showToast('Master Asesor dihapus.', 'info');
+    }
+
+    function renderMasterDataTables() {
+      const tukBadge = document.getElementById('badgeMasterTukCount');
+      const asrBadge = document.getElementById('badgeMasterAsesorCount');
+      if (tukBadge) tukBadge.textContent = `${masterTuks.length} TUK`;
+      if (asrBadge) asrBadge.textContent = `${masterAsesors.length} Asesor`;
+
+      const tukCont = document.getElementById('masterTukTableContainer');
+      if (tukCont) {
+        tukCont.innerHTML = masterTuks.length === 0
+          ? '<div class="p-4 text-center text-xs text-slate-400">Belum ada Master TUK.</div>'
+          : `<table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+                <tr><th class="px-3 py-2 border-b">Kode</th><th class="px-3 py-2 border-b">Nama TUK</th><th class="px-3 py-2 border-b">Kota</th><th class="px-3 py-2 border-b text-right">Aksi</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${masterTuks.map((t) => `
+                  <tr>
+                    <td class="px-3 py-2 font-mono text-[11px]">${escapeHtml(t.kode || '-')}</td>
+                    <td class="px-3 py-2 font-bold text-slate-800">${escapeHtml(t.nama)}</td>
+                    <td class="px-3 py-2 text-slate-500">${escapeHtml(t.kota || '-')}</td>
+                    <td class="px-3 py-2 text-right"><button type="button" onclick="deleteMasterTuk('${t.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+      }
+
+      const asrCont = document.getElementById('masterAsesorTableContainer');
+      if (asrCont) {
+        asrCont.innerHTML = masterAsesors.length === 0
+          ? '<div class="p-4 text-center text-xs text-slate-400">Belum ada Master Asesor.</div>'
+          : `<table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+                <tr><th class="px-3 py-2 border-b">No. MET</th><th class="px-3 py-2 border-b">Nama Asesor</th><th class="px-3 py-2 border-b">Skema / Status</th><th class="px-3 py-2 border-b text-right">Aksi</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${masterAsesors.map((a) => `
+                  <tr>
+                    <td class="px-3 py-2 font-mono text-[11px]">${escapeHtml(a.met || '-')}</td>
+                    <td class="px-3 py-2">
+                      <div class="font-bold text-slate-800">${escapeHtml(a.nama)}</div>
+                      <div class="text-[10px] text-slate-400">${escapeHtml(a.kota || '')} ${a.hp ? '&bull; ' + escapeHtml(a.hp) : ''}</div>
+                    </td>
+                    <td class="px-3 py-2">
+                      <div class="font-semibold text-indigo-700">${escapeHtml(a.skema || '-')}</div>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${(a.status || 'Aktif') === 'Aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${escapeHtml(a.status || 'Aktif')}</span>
+                    </td>
+                    <td class="px-3 py-2 text-right"><button type="button" onclick="deleteMasterAsesor('${a.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+      }
+      populateNormalizeDropdowns();
+    }
+
+    function populateNormalizeDropdowns() {
+      const type = document.getElementById('normEntityType')?.value || 'tuk';
+      const srcSel = document.getElementById('normSourceName');
+      const tgtSel = document.getElementById('normTargetName');
+      if (!srcSel || !tgtSel) return;
+
+      const srcItems = Array.from(new Set(records.map((r) => type === 'tuk' ? r.tuk : r.nama_asesor).filter(Boolean))).sort();
+      const tgtItems = (type === 'tuk' ? masterTuks.map((t) => t.nama) : masterAsesors.map((a) => a.nama)).sort();
+
+      srcSel.innerHTML = ['<option value="">-- Pilih Nama di Transaksi --</option>'].concat(srcItems.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)).join('');
+      tgtSel.innerHTML = ['<option value="">-- Pilih Nama Master Baku --</option>'].concat(tgtItems.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)).join('');
+    }
+
+    function handleNormalizeMasterName(e) {
+      e.preventDefault();
+      const type = document.getElementById('normEntityType').value;
+      const src = document.getElementById('normSourceName').value;
+      const tgt = document.getElementById('normTargetName').value;
+      if (!src || !tgt || src === tgt) return;
+
+      let updated = 0;
+      records.forEach((r) => {
+        if (type === 'tuk' && r.tuk === src) { r.tuk = tgt; updated++; }
+        if (type === 'asesor' && r.nama_asesor === src) { r.nama_asesor = tgt; updated++; }
+      });
+      saveRecords();
+      refreshAllViews();
+      showToast(`${updated} baris berhasil diseragamkan menjadi "${tgt}".`, 'success');
+    }
+
+    function renderDriveChecklistMenu() {
+      const box = document.getElementById('drvKetChecklist');
+      const lbl = document.getElementById('drvKetLabel');
+      if (lbl) {
+        lbl.textContent = selectedDriveKetSet.size === 0
+          ? 'Pilih folder berkas...'
+          : `${selectedDriveKetSet.size} folder dipilih`;
+      }
+      if (!box) return;
+      box.innerHTML = DRIVE_FOLDER_OPTIONS.map((opt) => {
+        const checked = selectedDriveKetSet.has(opt) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs">
+            <input type="checkbox" ${checked} onchange="toggleDriveKetItem('${escapeHtml(opt)}')" class="rounded border-slate-300 text-teal-600" />
+            <span>${escapeHtml(opt)}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleDriveKetDropdown() {
+      document.getElementById('drvKetDropdownMenu')?.classList.toggle('hidden');
+    }
+
+    function toggleDriveKetItem(opt) {
+      if (selectedDriveKetSet.has(opt)) selectedDriveKetSet.delete(opt);
+      else selectedDriveKetSet.add(opt);
+      renderDriveChecklistMenu();
+    }
+
+    function toggleAllDriveKet(selectAll) {
+      selectedDriveKetSet = selectAll ? new Set(DRIVE_FOLDER_OPTIONS) : new Set();
+      renderDriveChecklistMenu();
+    }
+
+    function handleSaveMonthlyDriveLink(e) {
+      e.preventDefault();
+      const periode = document.getElementById('drvPeriodeBulan').value;
+      const label = document.getElementById('drvLabelFolder').value.trim();
+      const url = document.getElementById('drvGoogleUrl').value.trim();
+      const catatan = Array.from(selectedDriveKetSet).join(', ');
+      if (!periode || !label || !url) return;
+
+      monthlyDriveLinks.unshift({
+        id: generateId('drv'),
+        periode,
+        label,
+        url,
+        catatan,
+        createdAt: new Date().toLocaleDateString('id-ID')
+      });
+      localStorage.setItem(DRIVE_LINKS_KEY, JSON.stringify(monthlyDriveLinks));
+      scheduleAutoCloudSync();
+      e.target.reset();
+      renderMonthlyDriveLinks();
+      showToast('Link Google Drive bulanan tersimpan.', 'success');
+    }
+
+    function deleteMonthlyDriveLink(id) {
+      monthlyDriveLinks = monthlyDriveLinks.filter((d) => d.id !== id);
+      localStorage.setItem(DRIVE_LINKS_KEY, JSON.stringify(monthlyDriveLinks));
+      scheduleAutoCloudSync();
+      renderMonthlyDriveLinks();
+      showToast('Link Google Drive dihapus.', 'info');
+    }
+
+    function renderMonthlyDriveLinks() {
+      const badge = document.getElementById('badgeDriveCount');
+      const sideBadge = document.getElementById('sidebarDriveCount');
+      const cont = document.getElementById('driveLinksTableContainer');
+      if (badge) badge.textContent = `${monthlyDriveLinks.length} Link Tersimpan`;
+      if (sideBadge) sideBadge.textContent = monthlyDriveLinks.length;
+      if (!cont) return;
+
+      if (monthlyDriveLinks.length === 0) {
+        cont.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Belum ada tautan arsip Google Drive bulanan yang disimpan.</div>';
+        return;
+      }
+
+      cont.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+            <tr>
+              <th class="px-3.5 py-2.5 border-b">Periode</th>
+              <th class="px-3.5 py-2.5 border-b">Nama Folder / TUK</th>
+              <th class="px-3.5 py-2.5 border-b">Kelengkapan Berkas</th>
+              <th class="px-3.5 py-2.5 border-b text-right">Tautan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${monthlyDriveLinks.map((d) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3.5 py-2.5 font-bold text-slate-700">${escapeHtml(formatMonthId(d.periode))}</td>
+                <td class="px-3.5 py-2.5 font-extrabold text-teal-800">${escapeHtml(d.label)}</td>
+                <td class="px-3.5 py-2.5 text-[11px] text-slate-500">${escapeHtml(d.catatan || '-')}</td>
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap space-x-2">
+                  <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-[11px] inline-flex items-center gap-1">Buka Drive</a>
+                  <button type="button" onclick="deleteMonthlyDriveLink('${d.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') return;
+      const ws = XLSX.utils.json_to_sheet([
+        {
+          NIK: '3212106101850003',
+          NAMA: 'Suharti',
+          NAMA_SKEMA: 'Babysitter 1',
+          NOMOR_BLANGKO: '',
+          NOMOR_SERTIFIKAT: '',
+          NAMA_ASESOR: 'Sopwan Nulhakim',
+          TUK: 'BLKLN Disnakerin Cilacap',
+          TGL_UJI: '01/12/2026',
+          TGL_SK: '',
+          HASIL: 'K'
+        },
+        {
+          NIK: '3301175105930001',
+          NAMA: 'Fitriyanah',
+          NAMA_SKEMA: 'Housekeeper',
+          NOMOR_BLANGKO: '',
+          NOMOR_SERTIFIKAT: '',
+          NAMA_ASESOR: 'Siti Fitriani',
+          TUK: 'BLKLN Disnakerin Cilacap',
+          TGL_UJI: '01/12/2026',
+          TGL_SK: '',
+          HASIL: 'K'
+        }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data_UJK');
+      XLSX.writeFile(wb, 'Template_Import_Asesi_UJK_LSP_PDRKI.xlsx');
+    }
+
+    function handleImportExcel(event) {
+      const file = event.target.files?.[0];
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array', cellDates: false });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true });
+          let added = 0;
+          let rejected = 0;
+          let gantiSkema = 0;
+
+          rows.forEach((row) => {
+            const nik = String(row.NIK ?? row.nik ?? '').trim();
+            const nama = formatAsesiTitleCase(row.NAMA ?? row.NAMA_ASESI ?? row.nama ?? '');
+            if (!nama) return;
+            const noSert = String(row.NOMOR_SERTIFIKAT ?? row.NO_SERTIFIKAT ?? row.nomor_sertifikat ?? '').trim();
+            const rawSkema = String(row.NAMA_SKEMA ?? row.SKEMA ?? row.nama_skema ?? '').trim();
+            const skema = detectSkemaFromSertifikat(noSert, rawSkema || 'Housekeeper');
+
+            const conflict = findDuplicateConflict(nik, skema);
+            if (conflict && conflict.type === 'SAME_SKEMA') {
+              rejected++;
+              return;
+            }
+            if (conflict && conflict.type === 'DIFF_SKEMA') gantiSkema++;
+
+            const rawHasil = String(row.HASIL ?? row.hasil ?? 'K').trim().toUpperCase();
+            const hasilFinal = (rawHasil === 'BK' || rawHasil === 'BELUM KOMPETEN') ? 'BK' : 'K';
+
+            records.unshift({
+              id: generateId('rec'),
+              nik,
+              nama,
+              nama_skema: skema,
+              nomor_blangko: String(row.NOMOR_BLANGKO ?? row.NO_BLANGKO ?? row.nomor_blangko ?? '').trim(),
+              nomor_sertifikat: noSert,
+              nama_asesor: String(row.NAMA_ASESOR ?? row.nama_asesor ?? '').trim(),
+              tuk: String(row.TUK ?? row.tuk ?? '').trim(),
+              tgl_uji: normalizeExcelDate(row.TGL_UJI ?? row.tgl_uji ?? ''),
+              tgl_sk: normalizeExcelDate(row.TGL_SK ?? row.tgl_sk ?? ''),
+              hasil: hasilFinal
+            });
+            added++;
+          });
+
+          saveRecords();
+          refreshAllViews();
+          showToast(`Import selesai: ${added} masuk, ${gantiSkema} ganti skema, ${rejected} ditolak (NIK & skema sama).`, 'success');
+        } catch (err) {
+          showToast('Gagal membaca file Excel: ' + err.message, 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadAsesorExcelTemplate() {
+      if (typeof XLSX === 'undefined') return;
+      const wsMain = XLSX.utils.json_to_sheet([
+        {
+          NO: 1,
+          'NO REG MET': 'MET.000.001234 2023',
+          'NAMA LENGKAP & GELAR ASESOR': 'SITI NURHALIZA, S.Pd.',
+          NIK: '3301012345670001',
+          'SKEMA KOMPETENSI': 'Housekeeper',
+          'MASA BERLAKU SERTIFIKAT': '2027-12-31',
+          'NO HP / WHATSAPP': '081234567890',
+          EMAIL: 'siti.asesor@gmail.com',
+          'DOMISILI / KOTA': 'Cilacap',
+          'STATUS AKTIF': 'Aktif'
+        }
+      ]);
+      const wsGuide = XLSX.utils.json_to_sheet([
+        { KOLOM: 'NO REG MET', KETERANGAN: 'Nomor Registrasi MET BNSP Asesor Kompetensi' },
+        { KOLOM: 'NAMA LENGKAP & GELAR ASESOR', KETERANGAN: 'Wajib diisi lengkap beserta gelar akademik' },
+        { KOLOM: 'STATUS AKTIF', KETERANGAN: 'Isi dengan Aktif atau Non-Aktif' }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, wsMain, 'Master_Data_Asesor');
+      XLSX.utils.book_append_sheet(wb, wsGuide, 'Petunjuk_Pengisian');
+      XLSX.writeFile(wb, 'Template_Master_Data_Asesor_Menyeluruh_LSP_PDRKI.xlsx');
+    }
+
+    function handleImportAsesorExcel(event) {
+      const file = event.target.files?.[0];
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          let added = 0;
+          let updated = 0;
+
+          rows.forEach((row) => {
+            const nama = String(row['NAMA LENGKAP & GELAR ASESOR'] || row['NAMA ASESOR'] || row.nama || '').trim();
+            if (!nama) return;
+            const met = String(row['NO REG MET'] || row.met || '').trim();
+            const payload = {
+              met,
+              nama,
+              nik: String(row.NIK || row.nik || '').trim(),
+              skema: String(row['SKEMA KOMPETENSI'] || row['SKEMA UTAMA'] || row.skema || '').trim(),
+              masaBerlaku: String(row['MASA BERLAKU SERTIFIKAT'] || row.masaBerlaku || '').trim(),
+              hp: String(row['NO HP / WHATSAPP'] || row.hp || '').trim(),
+              email: String(row.EMAIL || row.email || '').trim(),
+              kota: String(row['DOMISILI / KOTA'] || row.kota || '').trim(),
+              status: String(row['STATUS AKTIF'] || row.status || 'Aktif').trim() || 'Aktif'
+            };
+
+            const existingIdx = masterAsesors.findIndex((a) =>
+              (met && a.met && a.met.toLowerCase() === met.toLowerCase()) ||
+              a.nama.toLowerCase() === nama.toLowerCase()
+            );
+
+            if (existingIdx !== -1) {
+              masterAsesors[existingIdx] = { ...masterAsesors[existingIdx], ...payload };
+              updated++;
+            } else {
+              masterAsesors.push({ id: generateId('asr'), ...payload });
+              added++;
+            }
+          });
+
+          saveMasterData();
+          refreshAllViews();
+          showToast(`Import Asesor selesai: ${added} baru, ${updated} diperbarui.`, 'success');
+        } catch (err) {
+          showToast('Gagal mengimpor Excel Asesor: ' + err.message, 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportFilteredExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const ws = XLSX.utils.json_to_sheet(filteredRecords.map((r, i) => ({
+        NO: i + 1,
+        NIK: r.nik,
+        NAMA_ASESI: r.nama,
+        SKEMA: r.nama_skema,
+        NO_BLANGKO: r.nomor_blangko,
+        NO_SERTIFIKAT: r.nomor_sertifikat,
+        NAMA_ASESOR: r.nama_asesor,
+        TUK: r.tuk,
+        TGL_UJI: r.tgl_uji,
+        TGL_SK: r.tgl_sk,
+        HASIL: r.hasil
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_UJK');
+      XLSX.writeFile(wb, `Rekap_UJK_LSP_PDRKI_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function exportGantiSkemaExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const byNik = new Map();
+      records.forEach((r) => {
+        const k = normalizeNikKey(r.nik);
+        if (!k) return;
+        if (!byNik.has(k)) byNik.set(k, []);
+        byNik.get(k).push(r);
+      });
+      const rows = [];
+      byNik.forEach((list) => {
+        const distinct = new Set(list.map((i) => normalizeSkemaKey(i.nama_skema)));
+        if (distinct.size > 1) {
+          list.forEach((item) => rows.push({
+            NIK: item.nik,
+            NAMA_ASESI: item.nama,
+            SKEMA: item.nama_skema,
+            TUK: item.tuk,
+            ASESOR: item.nama_asesor,
+            TGL_UJI: item.tgl_uji,
+            HASIL: item.hasil
+          }));
+        }
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'UJK_Ganti_Skema');
+      XLSX.writeFile(wb, `Rekap_UJK_Ganti_Skema_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function exportAsesorMonthlyExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const ws = XLSX.utils.json_to_sheet(filteredRecords.map((r, i) => ({
+        NO: i + 1,
+        BULAN: formatMonthId((r.tgl_uji || '').slice(0, 7)),
+        ASESOR: r.nama_asesor,
+        TUK: r.tuk,
+        SKEMA: r.nama_skema,
+        NIK: r.nik,
+        NAMA_ASESI: r.nama,
+        HASIL: r.hasil
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Asesor_Bulanan');
+      XLSX.writeFile(wb, `Rekap_Bulanan_Asesor_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function exportAsesorMonthlyPdf() {
+      if (!window.jspdf) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      doc.setFontSize(12);
+      doc.text('REKAPITULASI BULANAN ASESOR KOMPETENSI - LSP PD RKI', 14, 16);
+      doc.autoTable({
+        startY: 22,
+        head: [['No', 'Nama Asesor', 'TUK', 'Skema', 'Nama Asesi', 'Tgl Uji', 'Hasil']],
+        body: filteredRecords.map((r, i) => [i + 1, r.nama_asesor, r.tuk, r.nama_skema, r.nama, r.tgl_uji, r.hasil]),
+        styles: { fontSize: 8 }
+      });
+      doc.save(`Rekap_Asesor_LSP_PDRKI_${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
+    function exportRekapPdf() {
+      exportAsesorMonthlyPdf();
+    }
+
+    function openSkModal(groupKey = '') {
+      document.getElementById('skGroupKeyInput').value = groupKey;
+      document.getElementById('skModal')?.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSkModal() {
+      document.getElementById('skModal')?.classList.add('hidden');
+    }
+
+    function applyAutoSkNumbers() {
+      const tgl = document.getElementById('skTanggalPenetapan')?.value || new Date().toISOString().slice(0, 10);
+      const [year, month] = tgl.split('-');
+      const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+      const rom = romans[parseInt(month, 10) - 1] || 'XI';
+      const seq = String(skHistoryLogs.length + 273).padStart(4, '0');
+      document.getElementById('skNoKomite').value = `${seq}/LSP-PD RKI/SKD/${rom}/${year}`;
+      document.getElementById('skNoSuratTugas').value = `${seq}/LSP-PDRKI/ST/${rom}/${year}`;
+      document.getElementById('skNoBeritaAcara').value = `${seq}/LSP-PDRKI/BA/${rom}/${year}`;
+      document.getElementById('skNomorSurat').value = `${String(Number(seq) + 1).padStart(4, '0')}/LSP-PD RKI/SKD/${rom}/${year}`;
+    }
+
+    function handleSkLogoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        localStorage.setItem(SK_LOGO_KEY, ev.target.result);
+        const st = document.getElementById('skLogoStatusText');
+        if (st) st.textContent = `Logo "${file.name}" tersimpan di browser.`;
+        showToast('Logo kop surat tersimpan.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getSkTargetRecords() {
+      const groupKey = document.getElementById('skGroupKeyInput')?.value || '';
+      if (!groupKey) return filteredRecords;
+      return filteredRecords.filter((r) => {
+        const cleanTgl = normalizeExcelDate(r.tgl_uji);
+        const cleanTukUpper = (r.tuk || '-').trim().toUpperCase();
+        return `${cleanTgl}|${cleanTukUpper}` === groupKey ||
+               `${cleanTgl.slice(0, 7)}|${cleanTukUpper}` === groupKey;
+      });
+    }
+
+    function recordSkHistoryLog(format, list) {
+      const tuks = Array.from(new Set(list.map((i) => i.tuk).filter(Boolean))).join(', ') || '-';
+      const skemas = Array.from(new Set(list.map((i) => i.nama_skema).filter(Boolean))).join(', ') || '-';
+      skHistoryLogs.unshift({
+        id: generateId('sk'),
+        printedAt: new Date().toLocaleString('id-ID'),
+        format,
+        tuk: tuks,
+        skemas,
+        noKomite: document.getElementById('skNoKomite').value,
+        noSuratTugas: document.getElementById('skNoSuratTugas').value,
+        noBeritaAcara: document.getElementById('skNoBeritaAcara').value,
+        nomorSkHasil: document.getElementById('skNomorSurat').value,
+        tglPenetapan: document.getElementById('skTanggalPenetapan').value,
+        totalPeserta: list.length,
+        kCount: list.filter((i) => (i.hasil || 'K') === 'K').length,
+        bkCount: list.filter((i) => i.hasil === 'BK').length
+      });
+      saveSkHistory();
+    }
+
+    function handleGenerateSkPdf(e) {
+      e.preventDefault();
+      if (!window.jspdf) return;
+      const list = getSkTargetRecords();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      const noSk = document.getElementById('skNomorSurat').value;
+      const kota = document.getElementById('skKotaPenetapan').value;
+      const tgl = document.getElementById('skTanggalPenetapan').value;
+      const direktur = document.getElementById('skKetuaLsp').value;
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text('LSP PEKERJA DOMESTIK RATU KOMPETENSI INDONESIA', 105, 16, { align: 'center' });
+      doc.setFontSize(10);
+      doc.text('SURAT KEPUTUSAN PENETAPAN HASIL UJI KOMPETENSI', 105, 22, { align: 'center' });
+      doc.setFont(undefined, 'normal');
+      doc.text(`Nomor: ${noSk}`, 105, 27, { align: 'center' });
+
+      doc.autoTable({
+        startY: 34,
+        head: [['No', 'NIK', 'Nama Asesi', 'Skema', 'TUK', 'Hasil']],
+        body: list.map((r, i) => [i + 1, r.nik, r.nama, r.nama_skema, r.tuk, r.hasil]),
+        styles: { fontSize: 8 }
+      });
+
+      const finalY = (doc.lastAutoTable?.finalY || 60) + 12;
+      doc.text(`Ditetapkan di ${kota}, tanggal ${tgl}`, 130, finalY);
+      doc.text('Direktur LSP PD RKI,', 130, finalY + 6);
+      doc.setFont(undefined, 'bold');
+      doc.text(direktur, 130, finalY + 24);
+
+      doc.save(`SK_Pleno_Hasil_UJK_${noSk.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+      recordSkHistoryLog('PDF', list);
+      closeSkModal();
+      showToast('Dokumen PDF SK Pleno & Hasil Uji berhasil diunduh.', 'success');
+    }
+
+    function generateSkHasilWord() {
+      const list = getSkTargetRecords();
+      const noSk = document.getElementById('skNomorSurat').value;
+      const kota = document.getElementById('skKotaPenetapan').value;
+      const tgl = document.getElementById('skTanggalPenetapan').value;
+      const direktur = document.getElementById('skKetuaLsp').value;
+
+      const html = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+        <head><meta charset='utf-8'><title>SK Hasil Uji</title></head>
+        <body style="font-family:Arial,sans-serif;font-size:11pt;">
+          <h3 style="text-align:center;margin-bottom:2px;">LSP PEKERJA DOMESTIK RATU KOMPETENSI INDONESIA</h3>
+          <h4 style="text-align:center;margin-top:0;">KEPUTUSAN HASIL UJI KOMPETENSI<br/>Nomor: ${escapeHtml(noSk)}</h4>
+          <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:10pt;">
+            <tr style="background:#eee;"><th>No</th><th>NIK</th><th>Nama Asesi</th><th>Skema</th><th>TUK</th><th>Hasil</th></tr>
+            ${list.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.nik)}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.nama_skema)}</td><td>${escapeHtml(r.tuk)}</td><td>${escapeHtml(r.hasil)}</td></tr>`).join('')}
+          </table>
+          <p style="margin-top:24px;text-align:right;">Ditetapkan di ${escapeHtml(kota)}, ${escapeHtml(tgl)}<br/>Direktur LSP PD RKI,<br/><br/><br/><strong>${escapeHtml(direktur)}</strong></p>
+        </body></html>`;
+
+      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SK_Pleno_Hasil_UJK_${noSk.replace(/[^a-zA-Z0-9]/g, '_')}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+      recordSkHistoryLog('WORD', list);
+      closeSkModal();
+      showToast('Dokumen Word (.doc) SK Hasil Uji berhasil diunduh.', 'success');
+    }
+
+    function openSkHistoryModal() {
+      const cont = document.getElementById('skHistoryTableContainer');
+      if (cont) {
+        cont.innerHTML = skHistoryLogs.length === 0
+          ? '<div class="p-6 text-center text-xs text-slate-400">Belum ada riwayat SK yang dicetak.</div>'
+          : `<table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+                <tr><th class="px-3 py-2 border-b">Waktu Cetak</th><th class="px-3 py-2 border-b">Nomor SK Hasil</th><th class="px-3 py-2 border-b">TUK &amp; Skema</th><th class="px-3 py-2 border-b text-center">Peserta</th><th class="px-3 py-2 border-b text-center">Format</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${skHistoryLogs.map((l) => `
+                  <tr>
+                    <td class="px-3 py-2 text-slate-500">${escapeHtml(l.printedAt)}</td>
+                    <td class="px-3 py-2 font-bold text-indigo-700">${escapeHtml(l.nomorSkHasil)}</td>
+                    <td class="px-3 py-2">${escapeHtml(l.tuk)} (${escapeHtml(l.skemas)})</td>
+                    <td class="px-3 py-2 text-center font-bold">${l.totalPeserta} (${l.kCount}K/${l.bkCount}BK)</td>
+                    <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${escapeHtml(l.format)}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+      }
+      document.getElementById('skHistoryModal')?.classList.remove('hidden');
+    }
+
+    function closeSkHistoryModal() {
+      document.getElementById('skHistoryModal')?.classList.add('hidden');
+    }
+
+    function refreshAllViews() {
+      refreshDuplicateAudit();
+      populateMasterDropdowns();
+      populateFilterOptions();
+      renderMasterDataTables();
+      renderMonthlyDriveLinks();
+      updateSkHistoryBadge();
+      applyFilters();
+    }
+
+    // =========================================================================
+    // DESKTOP PWA INSTALLER & FULLSCREEN CONTROLLER
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function initDesktopPwaCapabilities() {
+      try {
+        // Ikon Shortcut Desktop: Tumpukan Berkas Merah & Biru
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="redDoc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#be123c"/></linearGradient><linearGradient id="blueDoc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bgGrad)"/><rect x="116" y="136" width="244" height="284" rx="26" transform="rotate(-7 238 278)" fill="url(#redDoc)"/><rect x="152" y="116" width="244" height="284" rx="26" transform="rotate(4 274 258)" fill="url(#blueDoc)"/><rect x="144" y="100" width="236" height="276" rx="24" fill="#ffffff"/><path d="M180 156h124M180 202h164M180 248h164M180 294h108" stroke="#1e3a8a" stroke-width="20" stroke-linecap="round"/><circle cx="332" cy="316" r="34" fill="#e11d48"/><path d="M318 316l10 10 20-22" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        let favicon = document.querySelector('link[rel="icon"]');
+        if (!favicon) {
+          favicon = document.createElement('link');
+          favicon.rel = 'icon';
+          favicon.type = 'image/svg+xml';
+          document.head.appendChild(favicon);
+        }
+        favicon.href = iconDataUrl;
+
+        let appleTouch = document.querySelector('link[rel="apple-touch-icon"]');
+        if (!appleTouch) {
+          appleTouch = document.createElement('link');
+          appleTouch.rel = 'apple-touch-icon';
+          document.head.appendChild(appleTouch);
+        }
+        appleTouch.href = iconDataUrl;
+
+        const manifestObj = {
+          name: 'SIP-LSP PD Ratu Kompetensi Indonesia',
+          short_name: 'SIP-LSP PDRKI',
+          description: 'Sistem Informasi & Rekapitulasi Uji Kompetensi LSP PD RKI',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#181b28',
+          theme_color: '#181b28',
+          icons: [
+            { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        let manifestLink = document.querySelector('link[rel="manifest"]');
+        if (!manifestLink) {
+          manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          document.head.appendChild(manifestLink);
+        }
+        manifestLink.href = manifestUrl;
+
+        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          const btn = document.getElementById('btnInstallDesktopApp');
+          if (btn) btn.classList.remove('hidden');
+        });
+      } catch (err) {
+        console.warn('PWA init warning:', err);
+      }
+    }
+
+    async function installDesktopApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Aplikasi Desktop SIP-LSP PDRKI sedang dipasang!', 'success');
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+      showToast('Klik ikon "Install / Pasang" di ujung kanan address bar browser (Chrome/Edge) untuk memasang ke Desktop.', 'info');
+    }
+
+    function toggleAppFullscreen() {
+      const docEl = document.documentElement;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    function updateFullscreenButtonState() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const lbl = document.getElementById('labelFullscreen');
+      const icon = document.getElementById('iconFullscreen');
+      if (lbl) lbl.textContent = isFs ? 'Keluar Fullscreen' : 'Fullscreen';
+      if (icon) {
+        icon.setAttribute('data-lucide', isFs ? 'minimize' : 'maximize');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButtonState);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButtonState);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDesktopPwaCapabilities();
+      seedInitialDataIfEmpty();
+      renderDriveChecklistMenu();
+      refreshAllViews();
+      navigateSection('dashboard');
+
+      const savedEmail = sessionStorage.getItem(SESSION_EMAIL_KEY);
+      const savedPass = sessionStorage.getItem(SESSION_PASS_KEY);
+      if (savedEmail === ALLOWED_ADMIN_EMAIL && savedPass) {
+        const overlay = document.getElementById('adminLoginOverlay');
+        if (overlay) {
+          overlay.style.display = 'none';
+          overlay.classList.add('hidden');
+        }
+        updateCloudStatusIndicators();
+        const { url, autoSync } = getCloudSettings();
+        if (url && autoSync) {
+          pullFromGoogleSheets(false);
+        }
+      }
+
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
